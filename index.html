@@ -1037,6 +1037,17 @@ html.present .rv-row{font-size:14.5px;}
 #chartsWrap .chart-block{padding-top:4px;}
 #chartsWrap .chart-scroll{overflow:visible;}
 @media (max-width:640px){ .pc-title{font-size:17px;} }
+.pc-sub{margin:0 0 12px;}
+.pcards{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px;}
+.pcard2{background:var(--card-solid); border:1px solid var(--border); border-left:5px solid var(--muted-2); border-radius:12px; padding:10px 12px; min-width:0;}
+.pcard2.up{border-left-color:var(--success);} .pcard2.down{border-left-color:var(--danger);}
+.pcard2 .n{font-weight:700; font-size:13.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.pcard2 .p{font-size:11.5px; color:var(--muted);} .pcard2 .p.sh{color:#E2552F;}
+.pcard2 .v{font-size:19px; font-weight:800; color:var(--ink); margin:6px 0 2px; font-variant-numeric:tabular-nums;}
+.pcard2 .g{font-size:12.5px; font-weight:800; color:var(--muted);}
+.pcard2.up .g{color:var(--success);} .pcard2.down .g{color:var(--danger);}
+.pcard2 .fr{font-size:11.5px; color:var(--muted-2); margin-top:1px;}
+@media (max-width:640px){ .pcards{grid-template-columns:repeat(2, minmax(0,1fr));} }
 </style>
 </head>
 <body>
@@ -4808,98 +4819,147 @@ function pcTitle(mk){
   return `${t.shop} ${t.platform} menjual produk terbanyak (${m.fmt(pcLast(t))})`;
 }
 
-// SVG batang per toko, panel per platform
-function pcSVG(mk, W, forExport){
-  const C = pcTheme(forExport), m = PC_METRICS[mk], d = pcData(mk);
-  const FONT = '-apple-system,Segoe UI,Roboto,sans-serif';
-  const rowsAll = d.rows.filter(r=> pcLast(r)!=null);
-  if(!rowsAll.length) return '';
-  const topRow = [...rowsAll].sort((a,b)=> pcLast(b)-pcLast(a))[0];
-  const plats = ['TikTok','Shopee'].map(p=> ({p, rows: rowsAll.filter(r=> r.platform===p).sort((a,b)=> pcLast(b)-pcLast(a))})).filter(x=> x.rows.length);
-  const side = W>=860 && plats.length>1, gap = 40;
-  const pw = side ? (W-gap)/2 : W;
-  const headH = 44, compact = pw < (d.labs.length>=3 ? 560 : 440), rowH = compact ? 58 : 46;
-  let legH = 34;
-  const nMax = Math.max(...plats.map(x=> x.rows.length));
-  const panelH = (n)=> headH + n*rowH;
-  const nP = d.labs.length;
-  let g = '';
-  // legenda (pindah baris bila sempit)
-  const trendMode = nP>=3;
-  const legItems = [{t:d.labs[nP-1], bar:true}];
-  if(trendMode) legItems.push({t:`Tren ${d.labs[0]} → ${d.labs[nP-1]}`, spark:true});
-  else for(let i=nP-2, k=0; i>=0; i--, k++) legItems.push({t:d.labs[i], k});
-  let lx = 0, ly = 0;
-  legItems.forEach(it=>{
-    const w = (it.bar ? 32 : it.spark ? 34 : 13) + String(it.t).length*7.2 + 16;
-    if(lx>0 && lx + w > W){ lx = 0; ly += 24; }
-    if(it.spark) g += `<polyline points="${lx},${ly+20} ${lx+8},${ly+13} ${lx+16},${ly+16} ${lx+24},${ly+8}" fill="none" stroke="${C.muted}" stroke-width="2" stroke-linejoin="round"/><circle cx="${lx+24}" cy="${ly+8}" r="2.6" fill="${C.muted}"/><text x="${lx+32}" y="${ly+20}" font-size="12.5" fill="${C.muted}">${pcEsc(it.t)}</text>`;
-    else if(it.bar) g += `<rect x="${lx}" y="${ly+9}" width="22" height="12" rx="6" fill="${C.bar}"/><text x="${lx+30}" y="${ly+20}" font-size="12.5" fill="${C.muted}">${pcEsc(it.t)}</text>`;
-    else g += `<rect x="${lx}" y="${ly+5}" width="3.5" height="20" rx="1.5" fill="${C.ticks[Math.min(it.k,2)]}"/><text x="${lx+11}" y="${ly+20}" font-size="12.5" fill="${C.muted}">${pcEsc(it.t)}</text>`;
-    lx += w;
-  });
-  if(side && lx + 170 < W) g += `<text x="${W}" y="20" text-anchor="end" font-size="11.5" fill="${C.faint}">Skala tiap panel terpisah</text>`;
-  legH = 34 + ly;
-  const H = legH + (side ? panelH(nMax) : plats.reduce((s,x)=> s+panelH(x.rows.length)+18, -18)) + 6;
-  const pill = (x, ym, gr)=>{
-    const t = gr===null ? '—' : `${gr>=0?'▲':'▼'} ${rvPct(gr)}`, w = Math.max(44, t.length*7.1 + 14);
-    return {w, s:`<rect x="${x-w}" y="${ym-11}" width="${w}" height="22" rx="11" fill="${gr===null?C.naBg:gr>=0?C.upBg:C.downBg}"/><text x="${x-w/2}" y="${ym+4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="${gr===null?C.faint:gr>=0?C.up:C.down}">${t}</text>`};
+// ---------- nama periode untuk legenda: "Minggu ini (7–13 Des)" ----------
+function pcPeriodNames(){
+  const l = L(), word = l.monthly ? 'Bulan' : 'Minggu';
+  const starts = [...new Set(uploaded.map(f=> f.periodStart).filter(s=> s && s!=='0000-00-00'))].sort();
+  const two = starts.slice(-2);
+  let dc = '', dp = '';
+  try{ if(two.length===2){ dc = autoMultiLabel(two[1], two); dp = autoMultiLabel(two[0], two); } }catch(e){}
+  const nm = (lab, dates, kind)=>{
+    const t = String(lab||'').trim();
+    if(/^(ini|lalu)$/i.test(t)) return `${word} ${kind}${dates ? ` (${dates})` : ''}`;
+    if(/^bulan (ini|lalu)$/i.test(t)) return `${t}${dates ? ` (${dates})` : ''}`;
+    return dates && dates!==t ? `${t} (${dates})` : t;
   };
-  plats.forEach((pl, pi)=>{
-    const x0 = side ? pi*(pw+gap) : 0;
-    const y0 = legH + (side ? 0 : plats.slice(0,pi).reduce((s,x)=> s+panelH(x.rows.length)+18, 0));
-    // kepala panel: platform + total + growth (setara)
-    let head = pl.p.toUpperCase(), hg = null;
-    if(m.sum){
-      const tot = pl.rows.reduce((s,r)=> s+(pcLast(r)||0), 0);
-      const cmp = pl.rows.filter(r=> pcPrev(r)!=null);
-      if(cmp.length) hg = pcG(growth(cmp.reduce((s,r)=> s+pcLast(r),0), cmp.reduce((s,r)=> s+pcPrev(r),0)));
-      head += `  ·  ${m.fmt(tot)}`;
-    } else head += `  ·  ${pl.rows.length} toko`;
-    g += `<text x="${x0}" y="${y0+22}" font-size="13" font-weight="800" letter-spacing="1.5" fill="${C.gold}">${pcEsc(head)}</text>`;
-    if(m.sum){ g += pill(x0+pw, y0+17, hg).s; }
-    g += `<rect x="${x0}" y="${y0+34}" width="${pw}" height="1" fill="${C.line}"/>`;
-    const sparkW = trendMode ? 78 : 0;
-    const labelW = compact ? 0 : Math.min(150, pw*0.27), valW = compact ? 0 : 86, pillW = compact ? 0 : 76;
-    const tx0 = x0 + labelW, tw = pw - labelW - valW - pillW - (compact ? 0 : sparkW + 10);
-    const max = Math.max(1e-9, ...pl.rows.map(r=> Math.max(...r.vals.filter(v=> v!=null))));
-    pl.rows.forEach((r, i)=>{
-      const yr = y0 + headH + i*rowH + rowH/2, last = pcLast(r), isTop = r===topRow;
-      const ym = compact ? yr + 12 : yr, yt = compact ? yr - 12 : yr;
-      const name = r.shop.length>18 ? r.shop.slice(0,17)+'…' : r.shop;
-      g += `<text x="${x0}" y="${yt+5}" font-size="14" font-weight="${isTop?800:600}" fill="${C.ink}">${pcEsc(name)}</text>`;
-      g += `<rect x="${tx0}" y="${ym-9}" width="${tw}" height="18" rx="9" fill="${C.track}"/>`;
-      g += `<rect x="${tx0}" y="${ym-9}" width="${Math.max(4, last/max*tw).toFixed(1)}" height="18" rx="9" fill="${isTop?C.top:C.bar}"/>`;
-      if(!trendMode) for(let j=r.vals.length-2, k=0; j>=0; j--, k++){
-        const v = r.vals[j]; if(v==null) continue;
-        const px = tx0 + Math.min(1, v/max)*tw;
-        g += `<rect x="${(px-2).toFixed(1)}" y="${ym-14}" width="4" height="28" rx="2" fill="${C.ticks[Math.min(k,2)]}" stroke="${C.bg}" stroke-width="1"/>`;
-      }
-      const pillSpace = 84 + (compact && trendMode ? sparkW + 10 : 0);
-      if(trendMode){
-        const sx0 = compact ? x0+pw-84-sparkW+6 : tx0+tw+10+valW, sw = sparkW-16, sy = yt;
-        const pts = r.vals.map((v,j)=> v==null ? null : {j, v}).filter(Boolean);
-        if(pts.length>=2){
-          const vs = pts.map(q=> q.v), mn = Math.min(...vs), mx = Math.max(...vs), span = (mx-mn) || 1;
-          const X = (j)=> sx0 + j*(sw/(r.vals.length-1)), Y = (v)=> sy + 9 - ((v-mn)/span)*18;
-          const pv2 = pcPrev(r), col = (pv2==null || last>=pv2) ? C.up : C.down;
-          g += `<polyline points="${pts.map(q=> X(q.j).toFixed(1)+','+Y(q.v).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
-          pts.forEach((q,k)=>{ const lastPt = k===pts.length-1; g += `<circle cx="${X(q.j).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${lastPt?3.6:2}" fill="${lastPt?col:C.bg}" stroke="${col}" stroke-width="1.6"/>`; });
-        }
-      }
-      if(compact) g += `<text x="${x0+pw-pillSpace}" y="${yt+5}" text-anchor="end" font-size="14" font-weight="800" fill="${C.ink}">${pcEsc(m.fmt(last))}</text>`;
-      else g += `<text x="${tx0+tw+10}" y="${ym+5}" font-size="14" font-weight="800" fill="${C.ink}">${pcEsc(m.fmt(last))}</text>`;
-      const pv = pcPrev(r);
-      const gr = mk==='ctr' ? (pv==null ? null : null) : pcG(pv ? growth(last, pv) : null);
-      if(mk==='ctr'){
-        const dd = pv==null ? null : last - pv;
-        const t = dd===null ? '—' : `${dd>=0?'▲':'▼'} ${Math.abs(dd).toFixed(2).replace('.',',')} poin`, w = t.length*6.6 + 14;
-        g += `<rect x="${x0+pw-w}" y="${yt-11}" width="${w}" height="22" rx="11" fill="${dd===null?C.naBg:dd>=0?C.upBg:C.downBg}"/><text x="${x0+pw-w/2}" y="${yt+4.5}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${dd===null?C.faint:dd>=0?C.up:C.down}">${t}</text>`;
-      } else g += pill(x0+pw, yt, gr).s;
+  return {cur: nm(l.cur, dc, 'ini'), prev: nm(l.prev, dp, 'lalu')};
+}
+function pcRows(mk){
+  const d = pcData(mk);
+  return {d, rows: d.rows.filter(r=> pcLast(r)!=null).sort((a,b)=> pcLast(b)-pcLast(a))};
+}
+function pcRangeTitle(mk, a, b){
+  const {rows} = pcRows(mk), m = PC_METRICS[mk], sl = rows.slice(a, b);
+  if(!sl.length) return '';
+  return `Toko ${a+1}–${a+sl.length}: ${m.name} ${m.fmt(pcLast(sl[0]))} ke bawah`;
+}
+function pcDelta(mk, last, prev, C){
+  if(mk==='ctr'){
+    const dd = prev==null ? null : last - prev;
+    return {t: dd===null ? '—' : `${dd>=0?'▲':'▼'} ${Math.abs(dd).toFixed(2).replace('.',',')} poin`, up: dd===null ? null : dd>=0};
+  }
+  const g = (prev==null || !prev) ? null : pcG(growth(last, prev));
+  return {t: g===null ? '—' : `${g>=0?'▲':'▼'} ${rvPct(g)}`, up: g===null ? null : g>=0};
+}
+
+// SVG grafik utama: satu daftar gabungan TikTok + Shopee, skala sama, warna sama
+// 2 periode = dua batang per toko (minggu lalu tipis abu, minggu ini tebal) + angka keduanya
+// 3–4 periode = angka tiap periode berjejer + batang periode terbaru
+function pcSVG(mk, W, forExport, range){
+  const C = pcTheme(forExport), m = PC_METRICS[mk];
+  const {d, rows: all} = pcRows(mk);
+  if(!all.length) return '';
+  const rows = range ? all.slice(range[0], range[1]) : all;
+  const FONT = '-apple-system,Segoe UI,Roboto,sans-serif';
+  const multi = d.labs.length>=3, nP = d.labs.length;
+  const prevC = forExport || !isDark() ? '#C3CBCF' : '#3A5462';
+  const compact = W < 640;
+  const pillW = mk==='ctr' ? 104 : 80;
+  const pill = (x, ym, dl)=>{
+    const w = Math.max(46, dl.t.length*6.9 + 16);
+    return `<rect x="${x-w}" y="${ym-11}" width="${w}" height="22" rx="11" fill="${dl.up===null?C.naBg:dl.up?C.upBg:C.downBg}"/><text x="${x-w/2}" y="${ym+4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="${dl.up===null?C.faint:dl.up?C.up:C.down}">${dl.t}</text>`;
+  };
+  const nameBlock = (x, y, r, sz)=> `<text x="${x}" y="${y}" font-size="${sz}" font-weight="700" fill="${C.ink}">${pcEsc(r.shop.length>22 ? r.shop.slice(0,21)+'…' : r.shop)}</text><text x="${x}" y="${y+15}" font-size="11.5" fill="${r.platform==='Shopee' ? '#E2552F' : C.muted}">${r.platform}</text>`;
+  let g = '', y = 0;
+
+  if(!multi){
+    // ---- dua batang per toko ----
+    const max = Math.max(1e-9, ...all.flatMap(r=> r.vals.filter(v=> v!=null)));
+    const nmP = pcPeriodNames();
+    g += `<rect x="0" y="7" width="22" height="7" rx="3.5" fill="${prevC}"/><text x="30" y="15" font-size="12.5" fill="${C.muted}">${pcEsc(nmP.prev)}</text>`;
+    const lx = 30 + nmP.prev.length*7 + 26;
+    if(lx + 40 + nmP.cur.length*7 < W) g += `<rect x="${lx}" y="5" width="22" height="12" rx="6" fill="${C.bar}"/><text x="${lx+30}" y="15" font-size="12.5" font-weight="600" fill="${C.ink}">${pcEsc(nmP.cur)}</text>`;
+    else g += `<rect x="0" y="27" width="22" height="12" rx="6" fill="${C.bar}"/><text x="30" y="37" font-size="12.5" font-weight="600" fill="${C.ink}">${pcEsc(nmP.cur)}</text>`;
+    y = (lx + 40 + nmP.cur.length*7 < W) ? 32 : 54;
+    const rowH = compact ? 70 : 54, labelW = compact ? 0 : Math.min(210, W*0.24);
+    const bx = labelW, bwMax = W - labelW - (compact ? 0 : pillW + 14) - 74;
+    rows.forEach((r, i)=>{
+      const top = y + i*rowH, last = pcLast(r), prev = pcPrev(r), dl = pcDelta(mk, last, prev, C);
+      g += `<rect x="0" y="${top+rowH-1}" width="${W}" height="1" fill="${C.line}"/>`;
+      let by;
+      if(compact){ g += nameBlock(0, top+16, r, 14) + pill(W, top+14, dl); by = top + 38; }
+      else { g += nameBlock(0, top+rowH/2-2, r, 14.5) + pill(W, top+rowH/2, dl); by = top + rowH/2 - 11; }
+      if(prev!=null){
+        const pw = Math.max(3, prev/max*bwMax);
+        g += `<rect x="${bx}" y="${by}" width="${pw.toFixed(1)}" height="7" rx="3.5" fill="${prevC}"/><text x="${(bx+pw+7).toFixed(1)}" y="${by+7}" font-size="11.5" fill="${C.faint}">${pcEsc(m.fmt(prev))}</text>`;
+      } else g += `<text x="${bx}" y="${by+7}" font-size="11" fill="${C.faint}">belum ada data pembanding</text>`;
+      const cw = Math.max(4, last/max*bwMax);
+      g += `<rect x="${bx}" y="${by+11}" width="${cw.toFixed(1)}" height="14" rx="7" fill="${C.bar}"/><text x="${(bx+cw+7).toFixed(1)}" y="${by+23}" font-size="13" font-weight="800" fill="${C.ink}">${pcEsc(m.fmt(last))}</text>`;
     });
-  });
+    y += rows.length*rowH;
+  } else {
+    // ---- 3–4 periode: angka berjejer + batang periode terbaru ----
+    const maxL = Math.max(1e-9, ...all.map(r=> pcLast(r)));
+    if(compact){
+      g += `<text x="0" y="14" font-size="12" fill="${C.muted}">Batang = ${pcEsc(d.labs[nP-1])} · growth vs ${pcEsc(d.labs[nP-2])}</text>`;
+      y = 26; const rowH = 74;
+      rows.forEach((r, i)=>{
+        const top = y + i*rowH, last = pcLast(r), dl = pcDelta(mk, last, pcPrev(r), C);
+        g += `<rect x="0" y="${top+rowH-1}" width="${W}" height="1" fill="${C.line}"/>` + nameBlock(0, top+16, r, 14) + pill(W, top+14, dl);
+        const bw = Math.max(4, last/maxL*(W-90));
+        g += `<rect x="0" y="${top+34}" width="${bw.toFixed(1)}" height="12" rx="6" fill="${C.bar}"/><text x="${(bw+7).toFixed(1)}" y="${top+45}" font-size="13" font-weight="800" fill="${C.ink}">${pcEsc(m.fmt(last))}</text>`;
+        const olds = r.vals.slice(0, -1).map((v,j)=> `${d.labs[j]}: ${v==null ? '—' : m.fmt(v)}`).join(' · ');
+        g += `<text x="0" y="${top+63}" font-size="10.5" fill="${C.faint}">${pcEsc(olds)}</text>`;
+      });
+      y += rows.length*rowH;
+    } else {
+      const labelW = Math.min(200, W*0.2), colW = Math.min(104, (W*0.44)/nP);
+      const colsX = labelW + nP*colW, bx = colsX + 18, bwMax = W - bx - pillW - 14 - 70;
+      g += `<rect x="0" y="38" width="${W}" height="2" fill="${C.gold}" opacity=".55"/>`;
+      d.labs.forEach((lb, j)=>{
+        const cur = j===nP-1;
+        g += `<text x="${labelW + (j+1)*colW - 8}" y="16" text-anchor="end" font-size="11.5" font-weight="${cur?800:500}" fill="${cur?C.ink:C.muted}">${pcEsc(lb)}</text>`;
+        if(cur) g += `<text x="${labelW + (j+1)*colW - 8}" y="31" text-anchor="end" font-size="10.5" font-weight="700" fill="${C.gold}">terbaru</text>`;
+      });
+      g += `<text x="${W}" y="16" text-anchor="end" font-size="11.5" fill="${C.muted}">vs sebelumnya</text>`;
+      y = 41; const rowH = 46;
+      rows.forEach((r, i)=>{
+        const top = y + i*rowH, ym = top + rowH/2, last = pcLast(r), dl = pcDelta(mk, last, pcPrev(r), C);
+        g += `<rect x="0" y="${top+rowH-1}" width="${W}" height="1" fill="${C.line}"/>` + nameBlock(0, ym-2, r, 14);
+        r.vals.forEach((v, j)=>{
+          const cur = j===nP-1;
+          g += `<text x="${labelW + (j+1)*colW - 8}" y="${ym+5}" text-anchor="end" font-size="${cur?13.5:12.5}" font-weight="${cur?800:500}" fill="${cur?C.ink:C.faint}">${v==null ? '—' : pcEsc(m.fmt(v))}</text>`;
+        });
+        const bw = Math.max(4, last/maxL*bwMax);
+        g += `<rect x="${bx}" y="${ym-7}" width="${bwMax+70}" height="14" rx="7" fill="${C.track}"/><rect x="${bx}" y="${ym-7}" width="${bw.toFixed(1)}" height="14" rx="7" fill="${C.bar}"/>`;
+        g += pill(W, ym, dl);
+      });
+      y += rows.length*rowH;
+    }
+  }
+  const H = y + 6;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FONT}" role="img" aria-label="${pcEsc(pcTitle(mk))}" style="display:block; width:100%; height:auto; max-width:${W}px;"><rect width="${W}" height="${H}" fill="${C.bg}"/>${g}</svg>`;
 }
+
+// ---------- kartu toko ----------
+function pcCardsData(mk){
+  const {d, rows} = pcRows(mk), m = PC_METRICS[mk];
+  return {d, m, items: rows.map(r=>{ const last = pcLast(r), prev = pcPrev(r); return {r, last, prev, dl: pcDelta(mk, last, prev, PC_LIGHT)}; })};
+}
+function pcCardsTitle(mk){
+  const {items, m} = pcCardsData(mk), ch = activeTab==='video' ? 'Video' : 'Live';
+  const c = items.filter(x=> x.dl.up!==null), up = c.filter(x=> x.dl.up).length;
+  return c.length ? `${m.name} ${ch}: ${up} toko naik, ${c.length-up} toko turun` : `${m.name} ${ch} per toko`;
+}
+function pcCardsHTML(mk){
+  const {items, m} = pcCardsData(mk);
+  if(!items.length) return '';
+  return `<div class="pcards">${items.map(x=> `<div class="pcard2 ${x.dl.up===null?'na':x.dl.up?'up':'down'}">
+    <div class="n">${escapeHtml(x.r.shop)}</div><div class="p ${x.r.platform==='Shopee'?'sh':''}">${x.r.platform}</div>
+    <div class="v">${escapeHtml(m.fmt(x.last))}</div><div class="g">${x.dl.t}</div>
+    ${x.prev!=null ? `<div class="fr">dari ${escapeHtml(m.fmt(x.prev))}</div>` : ''}</div>`).join('')}</div>`;
+}
+let pcCardMetric = 'gmv';
 
 // SVG naik & turun (growth GMV dua arah)
 function pcGrowthSVG(W, forExport){
@@ -4924,26 +4984,35 @@ function pcGrowthSVG(W, forExport){
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FONT}" role="img" aria-label="${pcEsc(pcTitle('growth'))}" style="display:block; width:100%; height:auto; max-width:${W}px;"><rect width="${W}" height="${H}" fill="${C.bg}"/>${g}</svg>`;
 }
 function pcAny(mk, W, forExport){ return mk==='growth' ? pcGrowthSVG(W, forExport) : pcSVG(mk, W, forExport); }
-const PC_TABS = [['gmv','GMV'],['ctr','CTR'],['pcs','Produk terjual'],['growth','Naik & turun']];
+const PC_TABS = [['gmv','GMV'],['ctr','CTR'],['pcs','Produk terjual'],['growth','Naik & turun'],['cards','Kartu toko']];
 
 function renderCharts(){
   const wrap = document.getElementById('chartsWrap');
   if(!wrap) return;
   const ch = activeTab==='video' ? 'Video' : 'Live';
+  const multi = getPeriods(activeTab).multi;
   const note = document.querySelector('#chartsCard .toolbar .note');
-  if(note) note.innerHTML = getPeriods(activeTab).multi
-    ? `Grafik <b>${ch}</b> per toko — batang = periode terbaru, garis tren = semua periode, growth vs periode sebelumnya`
-    : `Grafik <b>${ch}</b> per toko — batang = periode terbaru, garis = periode sebelumnya, urut dari nilai tertinggi`;
+  if(note) note.innerHTML = multi
+    ? `Grafik <b>${ch}</b> per toko — angka tiap periode berjejer, batang = periode terbaru, growth vs periode sebelumnya`
+    : `Grafik <b>${ch}</b> per toko — batang tipis = periode lalu, batang tebal = periode ini, urut dari nilai tertinggi`;
   const st = document.querySelector('#grafik .sec-title'); if(st) st.textContent = `Grafik performa ${ch} per toko`;
   if(!buildChannelRows(activeTab).length){
     wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div>Belum ada data ${ch} untuk ditampilkan sebagai grafik.</div>`; return;
   }
   const W = Math.max(340, Math.min(1180, (wrap.clientWidth || 900)));
-  const svg = pcAny(pcMetric, W, false);
-  wrap.innerHTML = `<div class="pc-top"><div class="mchips" role="group" aria-label="Pilih grafik">${PC_TABS.map(([k,t])=> `<button type="button" data-pc="${k}" aria-pressed="${k===pcMetric}">${t}</button>`).join('')}</div></div>
-    <div class="chart-block" data-chart="${pcMetric}"><div class="pc-title">${escapeHtml(pcTitle(pcMetric))}</div>
+  const chips = `<div class="pc-top"><div class="mchips" role="group" aria-label="Pilih grafik">${PC_TABS.map(([k,t])=> `<button type="button" data-pc="${k}" aria-pressed="${k===pcMetric}">${t}</button>`).join('')}</div></div>`;
+  let body;
+  if(pcMetric==='cards'){
+    const sub = `<div class="seg pc-sub" role="group" aria-label="Metrik kartu">${[['gmv','GMV'],['ctr','CTR'],['pcs','Produk terjual']].map(([k,t])=> `<button type="button" data-pcm="${k}" aria-pressed="${k===pcCardMetric}">${t}</button>`).join('')}</div>`;
+    body = `<div class="chart-block" data-chart="cards">${sub}<div class="pc-title">${escapeHtml(pcCardsTitle(pcCardMetric))}</div>${pcCardsHTML(pcCardMetric) || '<div class="empty-state" style="padding:26px">Belum ada data.</div>'}</div>`;
+  } else {
+    const svg = pcAny(pcMetric, W, false);
+    body = `<div class="chart-block" data-chart="${pcMetric}"><div class="pc-title">${escapeHtml(pcTitle(pcMetric))}</div>
     <div class="chart-scroll">${svg || `<div class="empty-state" style="padding:26px">Belum ada periode pembanding untuk grafik ini.</div>`}</div></div>`;
+  }
+  wrap.innerHTML = chips + body;
   wrap.querySelectorAll('[data-pc]').forEach(b=> b.addEventListener('click', ()=>{ pcMetric = b.dataset.pc; renderCharts(); }));
+  wrap.querySelectorAll('[data-pcm]').forEach(b=> b.addEventListener('click', ()=>{ pcCardMetric = b.dataset.pcm; renderCharts(); }));
 }
 
 // ---------- download PNG (gaya baru, selalu terang) ----------
@@ -5191,6 +5260,35 @@ function dkDrawChart(ctx, c){
     if(sh>0) ctx.drawImage(c.img, 0, sy, c.w, sh, x, DK.BT + legH*k + 6, dw, sh*k);
   });
 }
+// kartu toko memenuhi seluruh area isi slide; baris terakhir dilebarkan bila tidak penuh
+function dkDrawCards(ctx, cd){
+  const items = cd.items, n = items.length, m = cd.m;
+  const bw = DK.W-2*DK.X, bh = DK.BB-DK.BT, gap = 14;
+  let best = null;
+  for(let r=1; r<=8; r++){
+    const c = Math.ceil(n/r); if(c<1) continue;
+    const cw = (bw-(c-1)*gap)/c, chh = (bh-(r-1)*gap)/r, ratio = cw/chh, empty = c*r-n;
+    const score = Math.abs(Math.log(ratio/1.15)) + empty*0.35;
+    if(!best || score<best.s) best = {c, r, s:score};
+  }
+  const {c, r} = best, ch = (bh-(r-1)*gap)/r, k = Math.max(0.6, Math.min(1.35, ch/215));
+  items.forEach((x, i)=>{
+    const row = Math.floor(i/c), inRow = row===r-1 ? n - row*c : c, col = i - row*c;
+    const cw = (bw-(inRow-1)*gap)/inRow, X0 = DK.X + col*(cw+gap), Y0 = DK.BT + row*(ch+gap);
+    const col1 = x.dl.up===null ? '#93A0A6' : x.dl.up ? DKC.up : DKC.down;
+    dkRR(ctx, X0, Y0, cw, ch, 14); ctx.fillStyle = DKC.card; ctx.fill(); ctx.strokeStyle = DKC.line; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.save(); dkRR(ctx, X0, Y0, cw, ch, 14); ctx.clip(); ctx.fillStyle = col1; ctx.fillRect(X0, Y0, 7, ch); ctx.restore();
+    const px = X0 + 7 + 18*k, inner = cw - 7 - 36*k;
+    dkF(ctx, 700, 26*k); ctx.fillStyle = DKC.ink; ctx.fillText(dkFit(ctx, x.r.shop, inner), px, Y0 + 40*k);
+    dkF(ctx, 500, 19*k); ctx.fillStyle = x.r.platform==='Shopee' ? '#E2552F' : DKC.muted; ctx.fillText(x.r.platform, px, Y0 + 68*k);
+    const by = Y0 + ch - 18*k;
+    if(x.prev!=null){ dkF(ctx, 400, 18*k); ctx.fillStyle = '#93A0A6'; ctx.fillText(dkFit(ctx, 'dari ' + m.fmt(x.prev), inner), px, by); }
+    dkF(ctx, 800, 21*k); ctx.fillStyle = col1; ctx.fillText(x.dl.t, px, by - 30*k);
+    let vs = 40*k; dkF(ctx, 800, vs); const vt = m.fmt(x.last);
+    while(vs>16 && ctx.measureText(vt).width > inner){ vs -= 2; dkF(ctx, 800, vs); }
+    ctx.fillStyle = DKC.ink; ctx.fillText(vt, px, by - 66*k);
+  });
+}
 function dkTop(rows, k){ return [...rows].filter(r=> r[k]!==null && r[k]!==undefined).sort((a,b)=> b[k]-a[k])[0]; }
 
 // ---------- susun daftar slide ----------
@@ -5231,13 +5329,28 @@ async function buildDeckSpecs(){
       title: best ? `${dkShort(shortProductName(best.p.name), 48)} jadi produk terlaris ${best.c.shop} (Rp${formatCompactRp(best.p.gmvIni)})` : `Top 10 produk ${grp.map(c=> c.shop).join(', ')}`,
       draw:(ctx)=> dkDrawTop(ctx, grp, ch)});
   }
-  // grafik (ikut tab aktif): GMV, Naik & turun, CTR, Produk
+  // grafik utama (ikut tab aktif): per metrik, dipecah 7 toko per slide bila lebih dari 7
   const nmC = {gmv:'GMV', growth:'Naik & turun GMV', ctr:'CTR', pcs:'Produk terjual'};
   for(const k of ['gmv','growth','ctr','pcs']){
-    const svg = pcAny(k, 1150, true); if(!svg) continue;
-    const img = await svgStringToImage(svg);
-    const w = 1150, h = img.naturalHeight || img.height;
-    S.push({kind:'img', eyebrow:`05 · Grafik ${nmC[k]} ${ch} per toko`, title: pcTitle(k), draw:(ctx)=> dkBlit(ctx, img, 0, 0, w, h, 1)});
+    if(k==='growth'){
+      const svg = pcGrowthSVG(1150, true); if(!svg) continue;
+      const img = await svgStringToImage(svg), h = img.naturalHeight || img.height;
+      S.push({kind:'img', eyebrow:`05 · Grafik ${nmC[k]} ${ch} per toko`, title: pcTitle(k), draw:(ctx)=> dkBlit(ctx, img, 0, 0, 1150, h, 1)});
+      continue;
+    }
+    const n = pcRows(k).rows.length; if(!n) continue;
+    const per = n>7 ? 7 : n, parts = Math.ceil(n/per);
+    for(let i=0;i<parts;i++){
+      const svg = pcSVG(k, 1150, true, [i*per, (i+1)*per]); if(!svg) continue;
+      const img = await svgStringToImage(svg), h = img.naturalHeight || img.height;
+      S.push({kind:'img', eyebrow:`05 · Grafik ${nmC[k]} ${ch} per toko${parts>1 ? ` (${i+1}/${parts})` : ''}`,
+        title: i===0 ? pcTitle(k) : pcRangeTitle(k, i*per, (i+1)*per), draw:(ctx)=> dkBlit(ctx, img, 0, 0, 1150, h, 1)});
+    }
+  }
+  // kartu toko: GMV, CTR, Produk terjual — penuh satu slide
+  for(const k of ['gmv','ctr','pcs']){
+    const cd = pcCardsData(k); if(!cd.items.length) continue;
+    S.push({kind:'img', eyebrow:`06 · Kartu toko · ${nmC[k]} ${ch}`, title: pcCardsTitle(k), draw:(ctx)=> dkDrawCards(ctx, cd)});
   }
   if(R && R.recs.length) S.push({kind:'recs', title:`Rekomendasi ${l.monthly ? 'bulan' : 'minggu'} depan`, recs:R.recs, notes:R.notes.filter(n=> /basis/.test(n))});
   return S;
