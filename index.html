@@ -1031,6 +1031,12 @@ html.present .rv-row{font-size:14.5px;}
   .rv-row .v{order:2;} .rv-row .gb{order:3;} .rv-row .tag{order:4; grid-column:1 / -1; justify-self:start;}
   .rv summary{padding:16px;} .rv-body{padding:0 16px 16px;}
 }
+.rv-plan{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap:6px 26px; margin-top:6px;}
+.rv-ph{font-size:11px; letter-spacing:.14em; font-weight:800; color:var(--gold-ink); margin:4px 0 2px;}
+.rv-pi{font-size:13.5px; line-height:1.5; color:var(--ink); padding:6px 0; border-top:1px solid rgba(140,107,20,.15);}
+.rv-pi .tag{margin-right:8px; font-size:11px; font-weight:700; padding:2px 8px; border-radius:9px;}
+.rv-pi .tag.t-j{background:#F6E3B0; color:#6B4E08;}
+html.dark .rv-pi .tag.t-j{background:rgba(251,215,132,.2); color:var(--gold);}
 
 .pc-top{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
 .pc-title{font-family:var(--serif); font-weight:600; font-size:20px; color:var(--ink); margin:2px 0 14px;}
@@ -4651,9 +4657,69 @@ function buildReview(){
   if(driver && Math.abs(driver.delta)>0) lead += `, ${up ? 'terutama didorong' : 'terutama karena'} ${driver.p} (${driver.delta>=0?'+':'−'}${rvRp(Math.abs(driver.delta))})`;
   lead += '.';
   if(diag.length) lead += nProb ? ` ${nProb} toko perlu perhatian, ${nOk} tumbuh sehat.` : ` Semua toko yang dibandingkan dalam kondisi baik.`;
-  return {ch, title:`Review ${ch} · ${rvPer(l.cur, l.monthly)} vs ${rvPer(l.prev, l.monthly)}`, cur:l.cur, prev:l.prev,
-    tot:{ini:totIni, lalu:totLaluC, g:tg}, plats, driver, sections, recs, notes, lead, nProb, nOk, subset};
+  const plan = buildPlan();
+  return {ch, title:`Review ${ch} · ${rvPer(l.cur, l.monthly)} vs ${rvPer(l.prev, l.monthly)}`, cur:l.cur, prev:l.prev, monthly:l.monthly,
+    tot:{ini:totIni, lalu:totLaluC, g:tg}, plats, driver, sections, recs: planToRecs(plan), plan, notes, lead, nProb, nOk, subset};
 }
+
+// ============================================================
+// PLAN MINGGU DEPAN — dibaca dari kartu toko (GMV, Impresi, CTR, Produk) per brand & platform, ikut tab aktif
+// ============================================================
+const PLAN_TXT = {
+  live: {reach:'tambah jangkauan lewat iklan live, video teaser sebelum live, dan jadwal live yang lebih rutin',
+    ctr:'perbaiki daya tarik: pin produk, judul live, dan voucher',
+    offer:'perkuat penawaran: harga, voucher, atau bundling saat live',
+    check:'GMV turun tanpa pola yang jelas, cek jadwal live, host, dan stok produk',
+    keep:'pertahankan pola live sekarang'},
+  video: {reach:'tambah jangkauan: perbanyak video, boost video terlaris, dan ikut tren',
+    ctr:'perbaiki daya tarik: hook 3 detik pertama, thumbnail, dan tag produk',
+    offer:'perkuat penawaran: harga, voucher, atau bundling di keranjang video',
+    check:'GMV turun tanpa pola yang jelas, cek jumlah unggahan, jadwal posting, dan stok produk',
+    keep:'pertahankan, buat variasi dari video yang performanya paling bagus'},
+};
+const PLAN_LVL = {prioritas:{t:'Prioritas', c:'k'}, pantau:{t:'Pantau', c:'j'}, jaga:{t:'Jaga', c:'s'}};
+function planCap(s){ s = String(s||''); return s.charAt(0).toUpperCase() + s.slice(1); }
+function buildPlan(){
+  const rows = buildChannelRows(activeTab), T = PLAN_TXT[activeTab==='video' ? 'video' : 'live'];
+  const out = {};
+  rows.forEach(r=>{
+    const p = r.platform; (out[p] = out[p] || []);
+    if(r.incomplete || r.gmvLalu==null){ out[p].push({lvl:'pantau', names:[r.shop], txt:'belum ada data pembanding, pantau periode berikutnya.', w:0}); return; }
+    const g = growth(r.gmvIni, r.gmvLalu), gi = growth(r.impresiIni, r.impresiLalu), gt = growth(r.ctrIni, r.ctrLalu), gp = growth(r.produkIni, r.produkLalu);
+    const ctrD = (r.ctrIni!=null && r.ctrLalu!=null) ? r.ctrIni - r.ctrLalu : null;
+    const acts = [], why = [];
+    if(gi!==null && isFinite(gi) && gi<=-15){ acts.push(T.reach); why.push(`impresi ${rvSg(gi)}`); }
+    if(gt!==null && isFinite(gt) && gt<=-10 && ctrD!==null){ acts.push(T.ctr); why.push(`CTR turun ${Math.abs(ctrD).toFixed(2).replace('.',',')} poin`); }
+    if(gp!==null && isFinite(gp) && gp<=-10 && (gi===null || gi>=0) && (gt===null || gt>=0)){ acts.push(T.offer); why.push(`produk terjual ${rvSg(gp)}`); }
+    const small = Math.max(r.gmvIni||0, r.gmvLalu||0) < RV_SMALL;
+    const w = Math.abs((r.gmvIni||0) - (r.gmvLalu||0)), down = g!==null && isFinite(g) && g<0;
+    if(!acts.length){
+      if(small) out[p].push({lvl:'pantau', names:[r.shop], txt:`nilai masih kecil (${rvRp(r.gmvIni)}), pantau satu periode lagi.`, w});
+      else if(down) out[p].push({lvl:'prioritas', names:[r.shop], txt:`${T.check} (GMV ${rvSg(g)}).`, w});
+      else out[p].push({lvl:'jaga', names:[r.shop], g, w});
+    } else {
+      out[p].push({lvl: down ? 'prioritas' : 'pantau', names:[r.shop], txt:`${acts.slice(0,2).join('; ')} (${why.slice(0,2).join(', ')}).`, w});
+    }
+  });
+  const ord = {prioritas:0, pantau:1};
+  const res = [];
+  ['TikTok','Shopee'].concat(Object.keys(out).filter(p=> !['TikTok','Shopee'].includes(p))).forEach(p=>{
+    if(!out[p] || !out[p].length) return;
+    const jaga = out[p].filter(x=> x.lvl==='jaga').sort((a,b)=> (b.g||0)-(a.g||0));
+    const items = out[p].filter(x=> x.lvl!=='jaga').sort((a,b)=> ord[a.lvl]-ord[b.lvl] || b.w-a.w);
+    if(jaga.length) items.push({lvl:'jaga', names: jaga.map(x=> x.names[0]), txt: T.keep + (jaga.length===1 && jaga[0].g!=null ? ` (GMV ${rvSg(jaga[0].g)}).` : '.')});
+    res.push({p, items});
+  });
+  return res;
+}
+function planToRecs(plan){
+  const all = [];
+  plan.forEach(s=> s.items.forEach(it=> all.push({p:s.p, it})));
+  const ord = {prioritas:0, pantau:1, jaga:2};
+  all.sort((a,b)=> ord[a.it.lvl]-ord[b.it.lvl]);
+  return all.slice(0,5).map(x=> ({who:`${x.it.names.join(', ')} ${x.p}`, txt:x.it.txt, key:x.it.lvl}));
+}
+
 let reviewCache = null;
 function renderReview(){
   const el = document.getElementById('reviewWrap'); if(!el) return;
@@ -4667,7 +4733,7 @@ function renderReview(){
     ${R.plats.map(x=> `<div class="rv-tile"><small>${x.p} · ${Math.round(x.share)}% GMV${R.driver && R.driver.p===x.p ? ' · pendorong utama' : ''}</small><b>${rvRp(x.ini)}</b>${gb(x.g)}</div>`).join('')}</div>`;
   const secs = R.sections.map(s=> `<div class="rv-sec"><div class="rv-h">${s.p}</div>${s.items.map(d=> `
       <div class="rv-row"><b class="nm">${escapeHtml(d.r.shop)}</b>${gb(d.g)}<span class="v">${rvRp(d.r.gmvIni)}</span><span class="d">${escapeHtml(d.d)}</span><span class="tag t-${RV_TAG[d.key].c}">${RV_TAG[d.key].t}</span></div>`).join('')}</div>`).join('');
-  const recs = R.recs.length ? `<div class="rv-recs"><div class="rv-h">Rekomendasi</div><ol>${R.recs.map(x=> `<li><b>${escapeHtml(x.who)}:</b> ${escapeHtml(x.txt)}</li>`).join('')}</ol></div>` : '';
+  const recs = R.plan.length ? `<div class="rv-recs"><div class="rv-h">Plan ${R.monthly ? 'bulan' : 'minggu'} depan</div><div class="rv-plan">${R.plan.map(s=> `<div><div class="rv-ph">${s.p}</div>${s.items.map(it=> `<div class="rv-pi"><span class="tag t-${PLAN_LVL[it.lvl].c}">${PLAN_LVL[it.lvl].t}</span><b>${escapeHtml(it.names.join(', '))}:</b> ${escapeHtml(planCap(it.txt))}</div>`).join('')}</div>`).join('')}</div></div>` : '';
   const notes = R.notes.length ? `<div class="rv-notes">${R.notes.map(n=> `<div>${escapeHtml(n)}</div>`).join('')}</div>` : '';
   el.innerHTML = `<details class="rv" id="rvDet"${wasOpen?' open':''}>
     <summary><div class="rv-sum"><div class="sec-eyebrow">Review performa</div><h3>${escapeHtml(R.title)}</h3><p>${escapeHtml(R.lead)}</p></div><span class="rv-chev" aria-hidden="true">▾</span></summary>
@@ -4748,12 +4814,12 @@ function drawReviewImage(R){
     const y0 = H - M + 10 - recH - noteH;
     rr(M, y0, W-2*M, recH, 16); ctx.fillStyle = C.card; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.stroke();
     font(700, 15); ctx.fillStyle = C.goldInk; try{ ctx.letterSpacing = '2px'; }catch(e){}
-    ctx.fillText('REKOMENDASI', M+24, y0+32); try{ ctx.letterSpacing = '0px'; }catch(e){}
+    ctx.fillText(R.monthly ? 'PLAN BULAN DEPAN' : 'PLAN MINGGU DEPAN', M+24, y0+32); try{ ctx.letterSpacing = '0px'; }catch(e){}
     R.recs.forEach((r, i)=>{
       const y = y0 + 64 + i*34;
       font(700, 18); ctx.fillStyle = C.ink; const head = `${i+1}. ${r.who}: `; ctx.fillText(head, M+24, y);
       const hw = ctx.measureText(head).width; font(400, 18); ctx.fillStyle = '#33454E';
-      ctx.fillText(fit(r.txt, W-2*M-48-hw), M+24+hw, y);
+      ctx.fillText(fit(planCap(r.txt), W-2*M-48-hw), M+24+hw, y);
     });
   }
   if(R.notes.length){ font(400, 14); ctx.fillStyle = C.muted; ctx.fillText(fit('Catatan: ' + R.notes.join(' '), W-2*M), M, H-M+2); }
@@ -5355,9 +5421,66 @@ async function buildDeckSpecs(){
       title: best ? `${dkShort(shortProductName(best.p.name), 48)} jadi produk terlaris ${best.c.shop} (Rp${formatCompactRp(best.p.gmvIni)})` : `Top 10 produk ${grp.map(c=> c.shop).join(', ')}`,
       draw:(ctx)=> dkDrawTop(ctx, grp, ch)});
   }
-  if(R && R.recs.length) S.push({kind:'recs', title:`Rekomendasi ${l.monthly ? 'bulan' : 'minggu'} depan`, recs:R.recs, notes:R.notes.filter(n=> /basis/.test(n))});
+  // penutup: plan minggu/bulan depan per platform (dipecah per platform bila terlalu panjang)
+  if(R && R.plan && R.plan.length){
+    const ttl = `Plan ${l.monthly ? 'bulan' : 'minggu'} depan · ${ch}`;
+    const fits = R.plan.length<=2 && R.plan.every(s=> s.items.length<=6) && dkPlanFits(R.plan, 2);
+    if(fits) S.push({kind:'plan', title:ttl, cols:R.plan});
+    else R.plan.forEach(s=> S.push({kind:'plan', title:`${ttl} · ${s.p}`, cols:[s]}));
+  }
   return S;
 }
+
+// ---------- slide plan ----------
+const DK_LVL = {prioritas:['#F8E4E2','#8E2F2C'], pantau:['#FBF0D6','#7A5A0E'], jaga:['#E3F1E9','#1E5C3F']};
+function dkPlanLayout(ctx, cols, fs){
+  const n = cols.length, gap = 60, colW = n>1 ? (DK.W-2*DK.X-gap)/2 : DK.W-2*DK.X;
+  const txtW = colW - 4;
+  let maxH = 0;
+  const lay = cols.map(s=>{
+    let h = fs*1.6;
+    const items = s.items.map(it=>{
+      dkF(ctx, 400, fs);
+      const head = `${it.names.join(', ')}: `;
+      const lines = dkWrap(ctx, head + planCap(it.txt), txtW - (fs*5.2), 4);
+      const ih = Math.max(fs*1.35, lines.length*fs*1.35) + fs*0.75;
+      h += ih; return {it, lines, ih, head};
+    });
+    maxH = Math.max(maxH, h); return {s, items};
+  });
+  return {lay, maxH, colW, gap};
+}
+function dkPlanFits(plan, _cols){
+  const c = document.createElement('canvas').getContext('2d');
+  return dkPlanLayout(c, plan, 19).maxH <= (DK.BB - DK.BT);
+}
+function dkDrawPlan(ctx, cols){
+  let fs = 24, L;
+  for(; fs>=15; fs--){ L = dkPlanLayout(ctx, cols, fs); if(L.maxH <= DK.BB - DK.BT) break; }
+  L.lay.forEach((col, ci)=>{
+    const x = DK.X + ci*(L.colW + L.gap); let y = DK.BT;
+    dkF(ctx, 800, fs*0.75); dkLS(ctx, 3); ctx.fillStyle = DKC.goldInk; ctx.fillText(col.s.p.toUpperCase(), x, y + fs*0.8); dkLS(ctx, 0);
+    y += fs*1.6;
+    col.items.forEach(({it, lines, ih, head})=>{
+      ctx.fillStyle = 'rgba(140,107,20,.18)'; ctx.fillRect(x, y - fs*0.35, L.colW, 1.5);
+      const lv = PLAN_LVL[it.lvl], cc = DK_LVL[it.lvl];
+      dkF(ctx, 800, fs*0.62); const pw = ctx.measureText(lv.t).width + fs*0.9, ph = fs*1.1;
+      dkRR(ctx, x, y + fs*0.05, pw, ph, ph/2); ctx.fillStyle = cc[0]; ctx.fill();
+      ctx.fillStyle = cc[1]; ctx.fillText(lv.t, x + fs*0.45, y + fs*0.82);
+      const tx = x + fs*5.2;
+      lines.forEach((ln, k)=>{
+        const ly = y + fs*1.0 + k*fs*1.35;
+        if(k===0 && ln.startsWith(head.trim().slice(0, Math.min(head.length-1, ln.length)))){
+          const hb = head.length<=ln.length ? head : ln;
+          dkF(ctx, 700, fs); ctx.fillStyle = DKC.ink; ctx.fillText(hb, tx, ly);
+          const hw = ctx.measureText(hb).width; dkF(ctx, 400, fs); ctx.fillStyle = '#33454E'; ctx.fillText(ln.slice(hb.length), tx + hw, ly);
+        } else { dkF(ctx, 400, fs); ctx.fillStyle = '#33454E'; ctx.fillText(ln, tx, ly); }
+      });
+      y += ih;
+    });
+  });
+}
+
 function dkShort(t, n){ t = String(t); return t.length>n ? t.slice(0, n-1).trim()+'…' : t; }
 
 // ---------- gambar slide ----------
@@ -5388,6 +5511,12 @@ function dkRender(s, page, total, noText){
       dkF(ctx, 400, 26); ctx.fillStyle = DKC.muted; ctx.fillText(s.sub, x, 616);
     }
     dkFrame(ctx, s, page, total, true);
+    return cv;
+  }
+  if(s.kind==='plan'){
+    const {cv, ctx} = dkNew(DKC.cream);
+    if(!noText){ dkFrame(ctx, {eyebrow:'Langkah berikutnya', title:s.title}, page, total, false); dkDrawPlan(ctx, s.cols); }
+    else dkFrame(ctx, s, page, total, true);
     return cv;
   }
   if(s.kind==='recs'){
@@ -5549,6 +5678,22 @@ async function downloadDeckPPT(){
         sl.addText('BAGIAN ' + Number(s.num), {x:5.1, y:432*IN, w:6, h:0.3, fontFace:'Arial', fontSize:10, bold:true, color:'8C6B14', charSpacing:3, margin:0});
         sl.addText(s.title, {x:5.1, y:480*IN, w:7.5, h:0.8, fontFace:'Georgia', fontSize:38, color:'0B1D26', margin:0});
         sl.addText(s.sub, {x:5.1, y:590*IN, w:7.5, h:0.4, fontFace:'Arial', fontSize:13, color:'5B6B73', margin:0});
+        footer(sl, page);
+      } else if(s.kind==='plan'){
+        sl.background = {color:'F6F2E8'};
+        sl.addShape(P.ShapeType.rect, {x:DK.X*IN, y:92*IN, w:40*IN, h:3*IN, fill:{color:'E3C46A'}, line:{color:'E3C46A'}});
+        titleBox(sl, 'Langkah berikutnya', s.title);
+        const n = s.cols.length, gap = 60, colW = n>1 ? (DK.W-2*DK.X-gap)/2 : DK.W-2*DK.X;
+        const LC = {prioritas:'8E2F2C', pantau:'7A5A0E', jaga:'1E5C3F'};
+        s.cols.forEach((col, ci)=>{
+          const runs = [{text:col.p.toUpperCase(), options:{bold:true, fontSize:10, color:'8C6B14', charSpacing:3, breakLine:true, paraSpaceAfter:6}}];
+          col.items.forEach(it=>{
+            runs.push({text:`[${PLAN_LVL[it.lvl].t}] `, options:{bold:true, fontSize:11, color:LC[it.lvl]}});
+            runs.push({text:`${it.names.join(', ')}: `, options:{bold:true, fontSize:11.5, color:'0B1D26'}});
+            runs.push({text:planCap(it.txt), options:{fontSize:11.5, color:'33454E', breakLine:true, paraSpaceAfter:8}});
+          });
+          sl.addText(runs, {x:(DK.X + ci*(colW+gap))*IN, y:DK.BT*IN, w:colW*IN, h:(DK.BB-DK.BT)*IN, fontFace:'Arial', valign:'top', margin:0, fit:'shrink'});
+        });
         footer(sl, page);
       } else if(s.kind==='recs'){
         sl.background = {color:'F6F2E8'};
