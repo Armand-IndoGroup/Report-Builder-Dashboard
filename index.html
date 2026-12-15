@@ -5429,7 +5429,7 @@ function dkTop(rows, k){ return [...rows].filter(r=> r[k]!==null && r[k]!==undef
 // ---------- susun daftar slide ----------
 async function buildDeckSpecs(){
   await ensureSerifFont(); await dkLoadLogo();
-  try{ await hostEnsure(); }catch(e){}
+  try{ hostEnsure(); }catch(e){}   // tidak ditunggu: slide host menyusul saat data masuk
   const ch = activeTab==='video' ? 'Video' : 'Live', l = L();
   const S = [];
   S.push({kind:'cover', ch});
@@ -5466,6 +5466,9 @@ async function buildDeckSpecs(){
   // 05 · Host & jadwal live (hanya tab Live), tepat sebelum plan
   if(activeTab!=='video'){
     const H = hostSummary();
+    if(!H && typeof db!=='undefined' && db.url && db.code && !hostState.err){
+      S.push({kind:'img', eyebrow:'05 · Host & jadwal live', title:'Data host sedang dimuat…', draw:(ctx)=>{ dkF(ctx, 400, 30); ctx.fillStyle = DKC.muted; ctx.fillText('Slide ini terisi otomatis begitu data host selesai dimuat.', DK.X, DK.BT + 80); }});
+    }
     if(H && H.list.length){
       for(let i=0; i<H.list.length; i+=9){
         const part = Object.assign({}, H, {list: H.list.slice(i, i+9)});
@@ -5641,18 +5644,31 @@ function dkRender(s, page, total, noText){
   dkFrame(ctx, s, page, total, noText);
   return cv;
 }
+// slide digambar saat dibutuhkan: slide yang dibuka dulu, sisanya di belakang
 async function buildDeck(){
   const specs = await buildDeckSpecs();
-  const total = specs.length;
-  return specs.map((s, i)=>{
-    const cv = dkRender(s, i+1, total, false);
-    return {spec:s, url: cv.toDataURL('image/jpeg', 0.92)};
-  });
+  return specs.map(spec=> ({spec, url:null}));
+}
+function dkRenderAt(i){
+  const s = deck.slides[i]; if(!s || s.url) return;
+  const total = deck.slides.length;
+  withFilter(()=>{ const cv = dkRender(s.spec, i+1, total, false); s.url = cv.toDataURL('image/jpeg', 0.92); });
+}
+function dkRenderAll(){ deck.slides.forEach((_, i)=> dkRenderAt(i)); }
+let dkBgTimer = null;
+function dkBackground(){
+  clearTimeout(dkBgTimer);
+  const n = deck.slides.length; if(!n) return;
+  let next = -1;
+  for(let d=1; d<=n; d++){ const j = (deck.idx + d) % n; if(!deck.slides[j].url){ next = j; break; } }
+  if(next<0) return;
+  dkBgTimer = setTimeout(()=>{ try{ dkRenderAt(next); }catch(e){ console.error(e); } dkBackground(); }, 40);
 }
 
 // ---------- tampilan presentasi ----------
 function dkShow(i){
   deck.idx = Math.max(0, Math.min(deck.slides.length-1, i));
+  try{ dkRenderAt(deck.idx); }catch(e){ console.error(e); }
   const im = document.getElementById('dkImg'), s = deck.slides[deck.idx];
   if(im && s){ im.src = s.url; im.alt = `Slide ${deck.idx+1}: ${s.spec.title || 'Cover'}`; }
   const c = document.getElementById('dkCount'); if(c) c.textContent = `${deck.idx+1} / ${deck.slides.length}`;
@@ -5664,7 +5680,7 @@ async function dkRebuild(keepIdx){
   try{ deck.slides = await withFilter(buildDeck); deck.tab = activeTab; }
   catch(e){ console.error(e); showToast('Gagal menyiapkan slide'); }
   deck.busy = false; el.classList.remove('loading');
-  dkShow(keepIdx ? deck.idx : 0);
+  dkShow(keepIdx ? deck.idx : 0); dkBackground();
   document.querySelectorAll('#deck [data-pch]').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.pch===activeTab)));
 }
 async function presEnter(){
@@ -5720,9 +5736,11 @@ function dkLoadLib(kind){
 }
 function dkFileName(ext){ return `presentasi-${activeTab}-${new Date().toISOString().slice(0,10)}.${ext}`; }
 async function dkEnsure(){
-  if(!deck.slides.length || deck.tab!==activeTab || !document.documentElement.classList.contains('present')){
+  try{ if(activeTab!=='video'){ await hostEnsure(); } }catch(e){}   // file download: tunggu data host supaya lengkap
+  if(!deck.slides.length || deck.tab!==activeTab || !document.documentElement.classList.contains('present') || deck.slides.some(x=> /sedang dimuat/.test(x.spec.title||''))){
     deck.slides = await withFilter(buildDeck); deck.tab = activeTab;
   }
+  dkRenderAll();
   return deck.slides;
 }
 async function downloadDeckPDF(){
@@ -5845,20 +5863,43 @@ function hostPeriods(){
     return {start:st, end};
   });
 }
+const HOST_LS = 'rb-host-v1', HOST_TTL = 10*60*1000;
+function hostLsGet(){ try{ return JSON.parse(localStorage.getItem(HOST_LS) || 'null'); }catch(e){ return null; } }
+function hostLsSet(o){ try{ localStorage.setItem(HOST_LS, JSON.stringify(o)); }catch(e){} }
+// data host: tampilkan langsung dari simpanan browser, perbarui diam-diam bila sudah > 10 menit
 async function hostEnsure(){
   const P = hostPeriods();
   if(!P.length || typeof db==='undefined' || !db.url || !db.code) return;
   const key = P.map(p=> p.start+'_'+p.end).join('|');
-  if(hostState.key===key && (hostState.data || hostState.err)) return;
+  if(hostState.key!==key){
+    hostState.key = key; hostState.data = null; hostState.err = ''; hostState.statsKey = ''; hostState.at = 0;
+    const c = hostLsGet();
+    if(c && c.key===key && c.data){ hostState.data = c.data; hostState.at = c.t || 0; }
+  }
+  if(hostState.data && Date.now() - hostState.at < HOST_TTL) return;
+  if(hostState.err && !hostState.data) return;
   if(hostState.loading===key) return hostState.wait;
-  hostState.loading = key; hostState.err = '';
+  hostState.loading = key;
   hostState.wait = (async ()=>{
+    let changed = false;
     try{
       const j = await dbCall('host', {start:P[0].start, end:P[P.length-1].end});
-      hostState.data = j.host || {rows:[], roster:[], leave:[]}; hostState.err = '';
-    }catch(e){ hostState.data = null; hostState.err = e.message || String(e); }
-    hostState.key = key; hostState.loading = false; hostState.statsKey = '';
-    try{ renderReview(); renderCharts(); }catch(e){ console.error(e); }
+      const data = j.host || {rows:[], roster:[], leave:[]};
+      if(hostState.key===key){
+        changed = !hostState.data || JSON.stringify(hostState.data)!==JSON.stringify(data);
+        hostState.data = data; hostState.at = Date.now(); hostState.err = '';
+        if(changed) hostState.statsKey = '';
+        hostLsSet({key, t:hostState.at, data});
+      }
+    }catch(e){
+      if(hostState.key===key && !hostState.data){ hostState.err = e.message || String(e); changed = true; }
+    }
+    hostState.loading = false;
+    if(changed && hostState.key===key){
+      try{ renderReview(); renderCharts(); }catch(e){ console.error(e); }
+      if(document.documentElement.classList.contains('present') && typeof dkRebuild==='function' && !deck.busy && activeTab!=='video') dkRebuild(true);
+      else if(typeof deck!=='undefined') deck.slides = [];
+    }
   })();
   return hostState.wait;
 }
@@ -5992,7 +6033,8 @@ function renderHost(){
   if(video) return;
   if(!uploaded.length){ wrap.innerHTML = `<div class="hs-empty">Pilih periode dulu untuk melihat sesi dan jadwal host.</div>`; return; }
   if(typeof db==='undefined' || !db.url || !db.code){ wrap.innerHTML = `<div class="hs-empty">Data host dibaca dari Google Sheet laporan host lewat database. Masuk dengan kode akses untuk melihatnya.</div>`; return; }
-  if(!hostState.data && !hostState.err){ wrap.innerHTML = `<div class="hs-empty">Memuat data host…</div>`; hostEnsure(); return; }
+  hostEnsure();
+  if(!hostState.data && !hostState.err){ wrap.innerHTML = `<div class="hs-empty">Memuat data host… <small style="display:block;margin-top:4px">Pembukaan pertama bisa beberapa detik, setelah itu langsung tampil.</small></div>`; return; }
   if(hostState.err){ wrap.innerHTML = `<div class="hs-empty">Data host belum bisa dibaca: ${escapeHtml(hostState.err)}</div>`; return; }
   const H = hostSummary();
   if(!H || !H.list.length){ wrap.innerHTML = `<div class="hs-empty">Belum ada laporan host untuk periode ini.</div>`; return; }
