@@ -1290,6 +1290,7 @@ html.present .rv-row{font-size:14.5px;}
           <button class="dl-item" role="menuitem" data-action="chart-ctr">CTR <small>PNG</small></button>
           <button class="dl-item" role="menuitem" data-action="chart-pcs">Produk Terjual <small>PNG</small></button>
           <button class="dl-item" role="menuitem" data-action="chart-growth">Naik &amp; turun <small>PNG</small></button>
+          <button class="dl-item" role="menuitem" data-action="chart-imp">Impresi <small>PNG</small></button>
         </div>
       </div>
     </div>
@@ -4782,7 +4783,14 @@ const PC_METRICS = {
   gmv: {name:'GMV', two:['gmvIni','gmvLalu'], multi:'gmv', fmt:(v)=> 'Rp'+formatCompactRp(v), sum:true},
   ctr: {name:'CTR', two:['ctrIni','ctrLalu'], multi:'ctr', fmt:(v)=> fmtPct(v), sum:false},
   pcs: {name:'Produk terjual', two:['produkIni','produkLalu'], multi:'produk', fmt:(v)=> fmtInt(v)+' pcs', sum:true},
+  imp: {name:'Impresi', two:['impresiIni','impresiLalu'], multi:'impresi', fmt:(v)=> pcFmtImp(v), sum:true},
 };
+function pcFmtImp(v){
+  v = Number(v)||0;
+  if(v>=1e6) return (v/1e6).toFixed(2).replace('.',',') + ' jt';
+  if(v>=1e3) return Math.round(v/1e3).toLocaleString('id-ID') + ' rb';
+  return String(Math.round(v));
+}
 let pcMetric = 'gmv';
 const PC_LIGHT = {bg:'#FFFFFF', ink:'#0B1D26', muted:'#5B6B73', faint:'#93A0A6', track:'#F1EDE4', bar:'#0B1D26', top:'#C9A54A',
   ticks:['#6F7F87','#A9B4B9','#CBD2D5'], up:'#2F7A55', upBg:'#E3F1E9', down:'#B0413E', downBg:'#F8E4E2', naBg:'#EEF0F1', line:'#E6E1D6', gold:'#8C6B14'};
@@ -4816,6 +4824,7 @@ function pcTitle(mk){
   if(!t) return `${m.name} ${ch} per toko`;
   if(mk==='gmv') return `${t.shop} ${t.platform} punya GMV ${ch} tertinggi (${m.fmt(pcLast(t))})`;
   if(mk==='ctr') return `CTR ${ch} tertinggi di ${t.shop} ${t.platform} (${m.fmt(pcLast(t))})`;
+  if(mk==='imp') return `${t.shop} ${t.platform} punya impresi ${ch} terbanyak (${m.fmt(pcLast(t))})`;
   return `${t.shop} ${t.platform} menjual produk terbanyak (${m.fmt(pcLast(t))})`;
 }
 
@@ -4986,7 +4995,7 @@ function pcGrowthSVG(W, forExport){
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FONT}" role="img" aria-label="${pcEsc(pcTitle('growth'))}" style="display:block; width:100%; height:auto; max-width:${W}px;"><rect width="${W}" height="${H}" fill="${C.bg}"/>${g}</svg>`;
 }
 function pcAny(mk, W, forExport){ return mk==='growth' ? pcGrowthSVG(W, forExport) : pcSVG(mk, W, forExport); }
-const PC_TABS = [['gmv','GMV'],['ctr','CTR'],['pcs','Produk terjual'],['growth','Naik & turun'],['cards','Kartu toko']];
+const PC_TABS = [['gmv','GMV'],['imp','Impresi'],['ctr','CTR'],['pcs','Produk terjual'],['growth','Naik & turun'],['cards','Kartu toko']];
 
 function renderCharts(){
   const wrap = document.getElementById('chartsWrap');
@@ -5005,7 +5014,7 @@ function renderCharts(){
   const chips = `<div class="pc-top"><div class="mchips" role="group" aria-label="Pilih grafik">${PC_TABS.map(([k,t])=> `<button type="button" data-pc="${k}" aria-pressed="${k===pcMetric}">${t}</button>`).join('')}</div></div>`;
   let body;
   if(pcMetric==='cards'){
-    const sub = `<div class="seg pc-sub" role="group" aria-label="Metrik kartu">${[['gmv','GMV'],['ctr','CTR'],['pcs','Produk terjual']].map(([k,t])=> `<button type="button" data-pcm="${k}" aria-pressed="${k===pcCardMetric}">${t}</button>`).join('')}</div>`;
+    const sub = `<div class="seg pc-sub" role="group" aria-label="Metrik kartu">${[['gmv','GMV'],['imp','Impresi'],['ctr','CTR'],['pcs','Produk terjual']].map(([k,t])=> `<button type="button" data-pcm="${k}" aria-pressed="${k===pcCardMetric}">${t}</button>`).join('')}</div>`;
     body = `<div class="chart-block" data-chart="cards">${sub}<div class="pc-title">${escapeHtml(pcCardsTitle(pcCardMetric))}</div>${pcCardsHTML(pcCardMetric) || '<div class="empty-state" style="padding:26px">Belum ada data.</div>'}</div>`;
   } else {
     const svg = pcAny(pcMetric, W, false);
@@ -5053,11 +5062,12 @@ async function downloadSingleChart(key){
   cv.toBlob(b=> triggerBlobDownload(b, `grafik-${key}-${activeTab}-${new Date().toISOString().slice(0,10)}.png`), 'image/png');
 }
 async function downloadAllCharts(){
-  const cv = await pcCanvasFor(['gmv','growth','ctr','pcs']);
+  const cv = await pcCanvasFor(['gmv','imp','growth','ctr','pcs']);
   if(!cv){ alert('Belum ada grafik untuk didownload.'); return; }
   cv.toBlob(b=> triggerBlobDownload(b, `grafik-${activeTab}-semua-${new Date().toISOString().slice(0,10)}.png`), 'image/png');
 }
 DL_ACTIONS['chart-growth'] = ()=> withFilter(()=> downloadSingleChart('growth'));
+DL_ACTIONS['chart-imp'] = ()=> withFilter(()=> downloadSingleChart('imp'));
 document.querySelectorAll('.tab').forEach(t=> t.addEventListener('click', ()=> renderCharts()));
 
 // ============================================================
@@ -5331,8 +5341,8 @@ async function buildDeckSpecs(){
   }
   S.push({kind:'divider', num:'03', title:'Performa per toko', sub:'Kartu toko · Top 10 produk'});
   // 03 · kartu toko: GMV, CTR, Produk terjual — penuh satu slide (tabel ringkas & grafik tidak dipakai di presentasi)
-  const nmC = {gmv:'GMV', ctr:'CTR', pcs:'Produk terjual'};
-  for(const k of ['gmv','ctr','pcs']){
+  const nmC = {gmv:'GMV', imp:'Impresi', ctr:'CTR', pcs:'Produk terjual'};
+  for(const k of ['gmv','imp','ctr','pcs']){
     const cd = pcCardsData(k); if(!cd.items.length) continue;
     S.push({kind:'img', eyebrow:`03 · Kartu toko · ${nmC[k]} ${ch}`, title: pcCardsTitle(k), draw:(ctx)=> dkDrawCards(ctx, cd)});
   }
