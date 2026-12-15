@@ -4952,12 +4952,14 @@ function pcCardsTitle(mk){
   return c.length ? `${m.name} ${ch}: ${up} toko naik, ${c.length-up} toko turun` : `${m.name} ${ch} per toko`;
 }
 function pcCardsHTML(mk){
-  const {items, m} = pcCardsData(mk);
+  const {items, m, d} = pcCardsData(mk);
   if(!items.length) return '';
-  return `<div class="pcards">${items.map(x=> `<div class="pcard2 ${x.dl.up===null?'na':x.dl.up?'up':'down'}">
+  const multi = d.labs.length>=3;
+  return (multi ? `<div class="note" style="margin:-6px 0 10px">Angka abu kecil = ${escapeHtml(d.labs.slice(0,-1).join(' · '))}</div>` : '') + `<div class="pcards">${items.map(x=> `<div class="pcard2 ${x.dl.up===null?'na':x.dl.up?'up':'down'}">
     <div class="n">${escapeHtml(x.r.shop)}</div><div class="p ${x.r.platform==='Shopee'?'sh':''}">${x.r.platform}</div>
     <div class="v">${escapeHtml(m.fmt(x.last))}</div><div class="g">${x.dl.t}</div>
-    ${x.prev!=null ? `<div class="fr">dari ${escapeHtml(m.fmt(x.prev))}</div>` : ''}</div>`).join('')}</div>`;
+    ${x.prev!=null ? `<div class="fr">dari ${escapeHtml(m.fmt(x.prev))}</div>` : ''}
+    ${multi ? `<div class="fr old">${escapeHtml(x.r.vals.slice(0,-1).map(v=> v==null ? '—' : m.fmt(v)).join(' · '))}</div>` : ''}</div>`).join('')}</div>`;
 }
 let pcCardMetric = 'gmv';
 
@@ -5262,7 +5264,10 @@ function dkDrawChart(ctx, c){
 }
 // kartu toko memenuhi seluruh area isi slide; baris terakhir dilebarkan bila tidak penuh
 function dkDrawCards(ctx, cd){
-  const items = cd.items, n = items.length, m = cd.m;
+  const multi = cd.d.labs.length>=3;
+  const items = cd.items.slice(), m = cd.m;
+  if(multi) items.push({legend:true});
+  const n = items.length;
   const bw = DK.W-2*DK.X, bh = DK.BB-DK.BT, gap = 14;
   let best = null;
   for(let r=1; r<=8; r++){
@@ -5271,17 +5276,30 @@ function dkDrawCards(ctx, cd){
     const score = Math.abs(Math.log(ratio/1.15)) + empty*0.35;
     if(!best || score<best.s) best = {c, r, s:score};
   }
-  const {c, r} = best, ch = (bh-(r-1)*gap)/r, k = Math.max(0.6, Math.min(1.35, ch/215));
+  const {c, r} = best, ch = (bh-(r-1)*gap)/r, k = Math.max(0.6, Math.min(1.35, ch/(multi ? 235 : 215)));
   items.forEach((x, i)=>{
     const row = Math.floor(i/c), inRow = row===r-1 ? n - row*c : c, col = i - row*c;
     const cw = (bw-(inRow-1)*gap)/inRow, X0 = DK.X + col*(cw+gap), Y0 = DK.BT + row*(ch+gap);
-    const col1 = x.dl.up===null ? '#93A0A6' : x.dl.up ? DKC.up : DKC.down;
+    const col1 = x.legend ? DKC.gold : x.dl.up===null ? '#93A0A6' : x.dl.up ? DKC.up : DKC.down;
     dkRR(ctx, X0, Y0, cw, ch, 14); ctx.fillStyle = DKC.card; ctx.fill(); ctx.strokeStyle = DKC.line; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.save(); dkRR(ctx, X0, Y0, cw, ch, 14); ctx.clip(); ctx.fillStyle = col1; ctx.fillRect(X0, Y0, 7, ch); ctx.restore();
     const px = X0 + 7 + 18*k, inner = cw - 7 - 36*k;
+    if(x.legend){
+      dkF(ctx, 700, 20*k); ctx.fillStyle = DKC.muted; ctx.fillText('Urutan angka abu', px, Y0 + 40*k);
+      dkF(ctx, 400, 18*k); ctx.fillStyle = '#93A0A6';
+      const labs = cd.d.labs.slice(0, -1);
+      labs.forEach((lb, j)=> ctx.fillText(dkFit(ctx, `${j+1}. ${lb}`, inner), px, Y0 + (74 + j*26)*k));
+      dkF(ctx, 700, 18*k); ctx.fillStyle = DKC.ink; ctx.fillText(dkFit(ctx, `Angka besar = ${cd.d.labs[cd.d.labs.length-1]}`, inner), px, Y0 + (82 + labs.length*26)*k);
+      return;
+    }
     dkF(ctx, 700, 26*k); ctx.fillStyle = DKC.ink; ctx.fillText(dkFit(ctx, x.r.shop, inner), px, Y0 + 40*k);
     dkF(ctx, 500, 19*k); ctx.fillStyle = x.r.platform==='Shopee' ? '#E2552F' : DKC.muted; ctx.fillText(x.r.platform, px, Y0 + 68*k);
-    const by = Y0 + ch - 18*k;
+    let by = Y0 + ch - 18*k;
+    if(multi){
+      const olds = x.r.vals.slice(0, -1).map(v=> v==null ? '—' : m.fmt(v)).join(' · ');
+      dkF(ctx, 400, 16*k); ctx.fillStyle = '#A5B0B5'; ctx.fillText(dkFit(ctx, olds, inner), px, by);
+      by -= 26*k;
+    }
     if(x.prev!=null){ dkF(ctx, 400, 18*k); ctx.fillStyle = '#93A0A6'; ctx.fillText(dkFit(ctx, 'dari ' + m.fmt(x.prev), inner), px, by); }
     dkF(ctx, 800, 21*k); ctx.fillStyle = col1; ctx.fillText(x.dl.t, px, by - 30*k);
     let vs = 40*k; dkF(ctx, 800, vs); const vt = m.fmt(x.last);
@@ -5311,16 +5329,14 @@ async function buildDeckSpecs(){
     S.push({kind:'img', eyebrow:`02 · Review performa ${ch}`, title: R.nProb ? `${R.nProb} toko perlu perhatian, ${R.nOk} tumbuh sehat` : 'Semua toko yang dibandingkan dalam kondisi baik',
       draw:(ctx)=>{ const src = drawReviewImage(Object.assign({}, R, {recs:[]})); dkBlit(ctx, src, 40, 208, 1840, 832, 2); }});
   }
-  S.push({kind:'divider', num:'03', title:'Performa per toko', sub:'Tabel ringkas · Top 10 produk · Grafik'});
-  // tabel ringkas (dipecah kalau baris terlalu banyak)
-  const sorted = [...rows].sort((a,b)=> (b.gmvIni||0)-(a.gmvIni||0));
-  const top = sorted[0];
-  const per = 15, chunks = [];
-  for(let i=0;i<sorted.length;i+=per) chunks.push(sorted.slice(i, i+per));
-  chunks.forEach((c, i)=> S.push({kind:'img', eyebrow:`03 · Tabel per toko ${ch}${chunks.length>1 ? ` (${i+1}/${chunks.length})` : ''}`,
-    title:`${top.shop} ${top.platform} jadi penyumbang GMV terbesar (Rp${formatCompactRp(top.gmvIni)})`,
-    draw:(ctx)=> dkDrawTable(ctx, c, i===chunks.length-1 ? dkTotals(rows) : null)}));
-  // Top 10 TikTok, 3 toko per slide
+  S.push({kind:'divider', num:'03', title:'Performa per toko', sub:'Kartu toko · Top 10 produk'});
+  // 03 · kartu toko: GMV, CTR, Produk terjual — penuh satu slide (tabel ringkas & grafik tidak dipakai di presentasi)
+  const nmC = {gmv:'GMV', ctr:'CTR', pcs:'Produk terjual'};
+  for(const k of ['gmv','ctr','pcs']){
+    const cd = pcCardsData(k); if(!cd.items.length) continue;
+    S.push({kind:'img', eyebrow:`03 · Kartu toko · ${nmC[k]} ${ch}`, title: pcCardsTitle(k), draw:(ctx)=> dkDrawCards(ctx, cd)});
+  }
+  // 04 · Top 10 TikTok, 3 toko per slide
   const cards = buildTopProducts(activeTab);
   for(let i=0;i<cards.length;i+=3){
     const grp = cards.slice(i, i+3);
@@ -5328,29 +5344,6 @@ async function buildDeckSpecs(){
     S.push({kind:'img', eyebrow:`04 · Top 10 produk TikTok ${ch}${cards.length>3 ? ` (${i/3+1}/${Math.ceil(cards.length/3)})` : ''}`,
       title: best ? `${dkShort(shortProductName(best.p.name), 48)} jadi produk terlaris ${best.c.shop} (Rp${formatCompactRp(best.p.gmvIni)})` : `Top 10 produk ${grp.map(c=> c.shop).join(', ')}`,
       draw:(ctx)=> dkDrawTop(ctx, grp, ch)});
-  }
-  // grafik utama (ikut tab aktif): per metrik, dipecah 7 toko per slide bila lebih dari 7
-  const nmC = {gmv:'GMV', growth:'Naik & turun GMV', ctr:'CTR', pcs:'Produk terjual'};
-  for(const k of ['gmv','growth','ctr','pcs']){
-    if(k==='growth'){
-      const svg = pcGrowthSVG(1150, true); if(!svg) continue;
-      const img = await svgStringToImage(svg), h = img.naturalHeight || img.height;
-      S.push({kind:'img', eyebrow:`05 · Grafik ${nmC[k]} ${ch} per toko`, title: pcTitle(k), draw:(ctx)=> dkBlit(ctx, img, 0, 0, 1150, h, 1)});
-      continue;
-    }
-    const n = pcRows(k).rows.length; if(!n) continue;
-    const per = n>7 ? 7 : n, parts = Math.ceil(n/per);
-    for(let i=0;i<parts;i++){
-      const svg = pcSVG(k, 1150, true, [i*per, (i+1)*per]); if(!svg) continue;
-      const img = await svgStringToImage(svg), h = img.naturalHeight || img.height;
-      S.push({kind:'img', eyebrow:`05 · Grafik ${nmC[k]} ${ch} per toko${parts>1 ? ` (${i+1}/${parts})` : ''}`,
-        title: i===0 ? pcTitle(k) : pcRangeTitle(k, i*per, (i+1)*per), draw:(ctx)=> dkBlit(ctx, img, 0, 0, 1150, h, 1)});
-    }
-  }
-  // kartu toko: GMV, CTR, Produk terjual — penuh satu slide
-  for(const k of ['gmv','ctr','pcs']){
-    const cd = pcCardsData(k); if(!cd.items.length) continue;
-    S.push({kind:'img', eyebrow:`06 · Kartu toko · ${nmC[k]} ${ch}`, title: pcCardsTitle(k), draw:(ctx)=> dkDrawCards(ctx, cd)});
   }
   if(R && R.recs.length) S.push({kind:'recs', title:`Rekomendasi ${l.monthly ? 'bulan' : 'minggu'} depan`, recs:R.recs, notes:R.notes.filter(n=> /basis/.test(n))});
   return S;
