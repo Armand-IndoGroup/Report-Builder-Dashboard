@@ -4684,7 +4684,7 @@ function buildPlan(){
   const out = {};
   rows.forEach(r=>{
     const p = r.platform; (out[p] = out[p] || []);
-    if(r.incomplete || r.gmvLalu==null){ out[p].push({lvl:'pantau', names:[r.shop], txt:'belum ada data pembanding, pantau periode berikutnya.', w:0}); return; }
+    if(r.incomplete || r.gmvLalu==null){ out[p].push({lvl:'pantau', names:[r.shop], txt:'belum ada data pembanding, pantau periode berikutnya.', act:'belum ada data pembanding, pantau periode berikutnya', why:'belum ada periode pembanding', w:0}); return; }
     const g = growth(r.gmvIni, r.gmvLalu), gi = growth(r.impresiIni, r.impresiLalu), gt = growth(r.ctrIni, r.ctrLalu), gp = growth(r.produkIni, r.produkLalu);
     const ctrD = (r.ctrIni!=null && r.ctrLalu!=null) ? r.ctrIni - r.ctrLalu : null;
     const acts = [], why = [];
@@ -4694,11 +4694,11 @@ function buildPlan(){
     const small = Math.max(r.gmvIni||0, r.gmvLalu||0) < RV_SMALL;
     const w = Math.abs((r.gmvIni||0) - (r.gmvLalu||0)), down = g!==null && isFinite(g) && g<0;
     if(!acts.length){
-      if(small) out[p].push({lvl:'pantau', names:[r.shop], txt:`nilai masih kecil (${rvRp(r.gmvIni)}), pantau satu periode lagi.`, w});
-      else if(down) out[p].push({lvl:'prioritas', names:[r.shop], txt:`${T.check} (GMV ${rvSg(g)}).`, w});
+      if(small) out[p].push({lvl:'pantau', names:[r.shop], txt:`nilai masih kecil (${rvRp(r.gmvIni)}), pantau satu periode lagi.`, act:`nilai masih kecil (${rvRp(r.gmvIni)}), pantau satu periode lagi`, why:'GMV di bawah Rp1 jt', w});
+      else if(down) out[p].push({lvl:'prioritas', names:[r.shop], txt:`${T.check} (GMV ${rvSg(g)}).`, act:T.check, why:`GMV ${rvSg(g)}`, w});
       else out[p].push({lvl:'jaga', names:[r.shop], g, w});
     } else {
-      out[p].push({lvl: down ? 'prioritas' : 'pantau', names:[r.shop], txt:`${acts.slice(0,2).join('; ')} (${why.slice(0,2).join(', ')}).`, w});
+      out[p].push({lvl: down ? 'prioritas' : 'pantau', names:[r.shop], txt:`${acts.slice(0,2).join('; ')} (${why.slice(0,2).join(', ')}).`, act:acts.slice(0,2).join('; '), why:why.slice(0,2).join(', '), w});
     }
   });
   const ord = {prioritas:0, pantau:1};
@@ -4707,7 +4707,7 @@ function buildPlan(){
     if(!out[p] || !out[p].length) return;
     const jaga = out[p].filter(x=> x.lvl==='jaga').sort((a,b)=> (b.g||0)-(a.g||0));
     const items = out[p].filter(x=> x.lvl!=='jaga').sort((a,b)=> ord[a.lvl]-ord[b.lvl] || b.w-a.w);
-    if(jaga.length) items.push({lvl:'jaga', names: jaga.map(x=> x.names[0]), txt: T.keep + (jaga.length===1 && jaga[0].g!=null ? ` (GMV ${rvSg(jaga[0].g)}).` : '.')});
+    if(jaga.length) items.push({lvl:'jaga', names: jaga.map(x=> x.names[0]), txt: T.keep + (jaga.length===1 && jaga[0].g!=null ? ` (GMV ${rvSg(jaga[0].g)}).` : '.'), act:T.keep, why: jaga.length===1 ? (jaga[0].g!=null ? `GMV ${rvSg(jaga[0].g)}` : 'GMV stabil') : 'GMV ' + jaga.map(x=> `${x.names[0]} ${x.g!=null ? rvSg(x.g) : '—'}`).join(', ')});
     res.push({p, items});
   });
   return res;
@@ -5424,59 +5424,105 @@ async function buildDeckSpecs(){
   // penutup: plan minggu/bulan depan per platform (dipecah per platform bila terlalu panjang)
   if(R && R.plan && R.plan.length){
     const ttl = `Plan ${l.monthly ? 'bulan' : 'minggu'} depan · ${ch}`;
-    const fits = R.plan.length<=2 && R.plan.every(s=> s.items.length<=6) && dkPlanFits(R.plan, 2);
-    if(fits) S.push({kind:'plan', title:ttl, cols:R.plan});
-    else R.plan.forEach(s=> S.push({kind:'plan', title:`${ttl} · ${s.p}`, cols:[s]}));
+    const P = dkPlanCompact(R.plan), cols = P.filter(s=> s.items.length);
+    const nRows = cols.reduce((a,s)=> a + s.items.length, 0);
+    const note = (ps)=> dkPlanNote(ps);
+    if(!cols.length){ if(note(P)) S.push({kind:'plan', title:ttl, cols:[], note:note(P)}); }
+    else if(nRows<=8 && dkPlanFits(cols)) S.push({kind:'plan', title:ttl, cols, note:note(P)});
+    else cols.forEach(s=> S.push({kind:'plan', title:`${ttl} · ${s.p}`, cols:[s], note:note(P.filter(x=> x.p===s.p))}));
   }
   return S;
 }
 
 // ---------- slide plan ----------
 const DK_LVL = {prioritas:['#F8E4E2','#8E2F2C'], pantau:['#FBF0D6','#7A5A0E'], jaga:['#E3F1E9','#1E5C3F']};
-function dkPlanLayout(ctx, cols, fs){
-  const n = cols.length, gap = 60, colW = n>1 ? (DK.W-2*DK.X-gap)/2 : DK.W-2*DK.X;
-  const txtW = colW - 4;
-  let maxH = 0;
-  const lay = cols.map(s=>{
-    let h = fs*1.6;
-    const items = s.items.map(it=>{
-      dkF(ctx, 400, fs);
-      const head = `${it.names.join(', ')}: `;
-      const lines = dkWrap(ctx, head + planCap(it.txt), txtW - (fs*5.2), 4);
-      const ih = Math.max(fs*1.35, lines.length*fs*1.35) + fs*0.75;
-      h += ih; return {it, lines, ih, head};
+// slide plan: gabung brand dgn status+tindakan sama (per platform), baris tanpa pembanding jadi catatan
+function dkWhySplit(w){ const m = String(w||'').match(/^(.*?)\s([−+\-]?\d.*)$/); return m ? {l:m[1], v:m[2]} : null; }
+function dkPlanCompact(plan){
+  return plan.map(s=>{
+    const pending = [], groups = [], idx = {};
+    s.items.forEach(it=>{
+      if(it.lvl!=='jaga' && /belum ada periode pembanding/i.test(it.why||'')){ it.names.forEach(n=> pending.push(n)); return; }
+      const key = it.lvl + '|' + (it.act || it.txt);
+      if(it.lvl==='jaga' || idx[key]==null){ idx[key] = groups.length; groups.push({...it, names:[...it.names], parts:[{names:it.names, why:it.why}]}); }
+      else { const g = groups[idx[key]]; g.names.push(...it.names); g.parts.push({names:it.names, why:it.why}); }
     });
-    maxH = Math.max(maxH, h); return {s, items};
+    groups.forEach(g=>{
+      if(g.lvl==='jaga' || g.parts.length<2) return;
+      const sp = g.parts.map(x=>{ const r = (x.why||'').split(', ').map(dkWhySplit); return r.length===1 && r[0] ? r[0] : null; });
+      if(sp.every(x=> x) && sp.every(x=> x.l===sp[0].l)) g.why = `${sp[0].l}: ` + g.parts.map((x,i)=> `${x.names.join(', ')} ${sp[i].v}`).join(', ');
+      else g.why = g.parts.map(x=> `${x.names.join(', ')}: ${x.why}`).join('; ');
+    });
+    return {p:s.p, items:groups, pending};
   });
-  return {lay, maxH, colW, gap};
 }
-function dkPlanFits(plan, _cols){
+function dkPlanNote(ps){
+  const parts = ps.filter(s=> s.pending && s.pending.length).map(s=>{
+    const c = {}; s.pending.forEach(n=> c[n] = (c[n]||0) + 1);
+    return Object.keys(c).map(n=> `${n} (${s.p}${c[n]>1 ? `, ${c[n]} file` : ''})`).join(', ');
+  });
+  return parts.length ? `Belum ada pembanding: ${parts.join(', ')}, dipantau periode berikutnya.` : '';
+}
+// tabel plan: Status | Brand | Plan | Alasan, dikelompokkan per platform
+const DK_PCOL = [0.10, 0.17, 0.50, 0.23];
+function dkPlanCols(){ const W = DK.W-2*DK.X; let x = DK.X; return DK_PCOL.map(f=>{ const c = {x, w:W*f}; x += W*f; return c; }); }
+function dkPlanLayout(ctx, cols, fs){
+  const C = dkPlanCols(), pad = fs*0.55, lh = fs*1.32;
+  const headH = fs*1.9, bandH = fs*1.9;
+  let h = headH;
+  const groups = cols.map(s=>{
+    h += bandH;
+    const rows = s.items.map(it=>{
+      dkF(ctx, 700, fs); const br = dkWrap(ctx, it.names.join(', '), C[1].w - 2*pad, 6);
+      dkF(ctx, 400, fs); const pl = dkWrap(ctx, planCap(it.act || it.txt), C[2].w - 2*pad, 6);
+      dkF(ctx, 400, fs*0.92); const al = dkWrap(ctx, planCap(it.why || ''), C[3].w - 2*pad, 6);
+      const n = Math.max(br.length, pl.length, al.length, 1), rh = n*lh + fs*0.9;
+      h += rh; return {it, br, pl, al, rh};
+    });
+    return {s, rows};
+  });
+  return {groups, h, C, pad, lh, headH, bandH};
+}
+const DK_NOTE_H = 44;
+function dkPlanFits(plan){
   const c = document.createElement('canvas').getContext('2d');
-  return dkPlanLayout(c, plan, 19).maxH <= (DK.BB - DK.BT);
+  return dkPlanLayout(c, plan, 18).h <= (DK.BB - DK.BT - DK_NOTE_H);
 }
-function dkDrawPlan(ctx, cols){
-  let fs = 24, L;
-  for(; fs>=15; fs--){ L = dkPlanLayout(ctx, cols, fs); if(L.maxH <= DK.BB - DK.BT) break; }
-  L.lay.forEach((col, ci)=>{
-    const x = DK.X + ci*(L.colW + L.gap); let y = DK.BT;
-    dkF(ctx, 800, fs*0.75); dkLS(ctx, 3); ctx.fillStyle = DKC.goldInk; ctx.fillText(col.s.p.toUpperCase(), x, y + fs*0.8); dkLS(ctx, 0);
-    y += fs*1.6;
-    col.items.forEach(({it, lines, ih, head})=>{
-      ctx.fillStyle = 'rgba(140,107,20,.18)'; ctx.fillRect(x, y - fs*0.35, L.colW, 1.5);
+function dkDrawPlan(ctx, cols, note){
+  if(note){ dkF(ctx, 400, 20); ctx.fillStyle = DKC.muted; ctx.fillText(dkFit(ctx, note, DK.W-2*DK.X), DK.X, DK.BB - 8); }
+  if(!cols.length) return;
+  const avail = DK.BB - DK.BT - (note ? DK_NOTE_H : 0); let fs = 28, L;
+  for(; fs>=14; fs--){ L = dkPlanLayout(ctx, cols, fs); if(L.h <= avail) break; }
+  const nRows = L.groups.reduce((a,g)=> a + g.rows.length, 0);
+  const extra = Math.min(fs*1.6, Math.max(0, (avail - L.h) / Math.max(1, nRows)));
+  const {C, pad, lh} = L, X0 = DK.X, W = DK.W-2*DK.X;
+  let y = DK.BT;
+  // header kolom
+  dkF(ctx, 700, fs*0.72); dkLS(ctx, 2); ctx.fillStyle = DKC.goldInk;
+  ['STATUS','BRAND','PLAN','ALASAN'].forEach((t,i)=> ctx.fillText(t, C[i].x + pad, y + L.headH*0.62));
+  dkLS(ctx, 0); y += L.headH;
+  ctx.fillStyle = DKC.gold; ctx.fillRect(X0, y-2, W, 2.5);
+  L.groups.forEach(g=>{
+    dkRR(ctx, X0, y + 4, W, L.bandH - 8, 8); ctx.fillStyle = DKC.navy; ctx.fill();
+    dkF(ctx, 700, fs*0.8); dkLS(ctx, 3); ctx.fillStyle = DKC.goldL; ctx.fillText(g.s.p.toUpperCase(), X0 + pad*1.4, y + L.bandH*0.64); dkLS(ctx, 0);
+    y += L.bandH;
+    g.rows.forEach(({it, br, pl, al, rh}, k)=>{
+      const H = rh + extra, n = Math.max(br.length, pl.length, al.length, 1);
+      const top = y + (H - n*lh)/2;
+      if(k%2===1){ ctx.fillStyle = 'rgba(227,196,106,.10)'; ctx.fillRect(X0, y, W, H); }
+      ctx.fillStyle = DKC.line; ctx.fillRect(X0, y + H - 1.5, W, 1.5);
       const lv = PLAN_LVL[it.lvl], cc = DK_LVL[it.lvl];
-      dkF(ctx, 800, fs*0.62); const pw = ctx.measureText(lv.t).width + fs*0.9, ph = fs*1.1;
-      dkRR(ctx, x, y + fs*0.05, pw, ph, ph/2); ctx.fillStyle = cc[0]; ctx.fill();
-      ctx.fillStyle = cc[1]; ctx.fillText(lv.t, x + fs*0.45, y + fs*0.82);
-      const tx = x + fs*5.2;
-      lines.forEach((ln, k)=>{
-        const ly = y + fs*1.0 + k*fs*1.35;
-        if(k===0 && ln.startsWith(head.trim().slice(0, Math.min(head.length-1, ln.length)))){
-          const hb = head.length<=ln.length ? head : ln;
-          dkF(ctx, 700, fs); ctx.fillStyle = DKC.ink; ctx.fillText(hb, tx, ly);
-          const hw = ctx.measureText(hb).width; dkF(ctx, 400, fs); ctx.fillStyle = '#33454E'; ctx.fillText(ln.slice(hb.length), tx + hw, ly);
-        } else { dkF(ctx, 400, fs); ctx.fillStyle = '#33454E'; ctx.fillText(ln, tx, ly); }
-      });
-      y += ih;
+      dkF(ctx, 700, fs*0.7); const pw = ctx.measureText(lv.t).width + fs*1.0, ph = fs*1.25;
+      const py = y + (H - ph)/2;
+      dkRR(ctx, C[0].x + pad, py, pw, ph, ph/2); ctx.fillStyle = cc[0]; ctx.fill();
+      ctx.fillStyle = cc[1]; ctx.fillText(lv.t, C[0].x + pad + fs*0.5, py + ph*0.7);
+      const tl = (lines, col, font, color, sz)=>{
+        const t2 = y + (H - lines.length*lh)/2;
+        dkF(ctx, font, sz); ctx.fillStyle = color;
+        lines.forEach((ln, i)=> ctx.fillText(ln, C[col].x + pad, t2 + i*lh + fs*0.98));
+      };
+      tl(br, 1, 700, DKC.ink, fs); tl(pl, 2, 400, '#33454E', fs); tl(al, 3, 400, DKC.muted, fs*0.92);
+      y += H;
     });
   });
 }
@@ -5515,7 +5561,7 @@ function dkRender(s, page, total, noText){
   }
   if(s.kind==='plan'){
     const {cv, ctx} = dkNew(DKC.cream);
-    if(!noText){ dkFrame(ctx, {eyebrow:'Langkah berikutnya', title:s.title}, page, total, false); dkDrawPlan(ctx, s.cols); }
+    if(!noText){ dkFrame(ctx, {eyebrow:'Langkah berikutnya', title:s.title}, page, total, false); dkDrawPlan(ctx, s.cols, s.note); }
     else dkFrame(ctx, s, page, total, true);
     return cv;
   }
@@ -5683,17 +5729,27 @@ async function downloadDeckPPT(){
         sl.background = {color:'F6F2E8'};
         sl.addShape(P.ShapeType.rect, {x:DK.X*IN, y:92*IN, w:40*IN, h:3*IN, fill:{color:'E3C46A'}, line:{color:'E3C46A'}});
         titleBox(sl, 'Langkah berikutnya', s.title);
-        const n = s.cols.length, gap = 60, colW = n>1 ? (DK.W-2*DK.X-gap)/2 : DK.W-2*DK.X;
-        const LC = {prioritas:'8E2F2C', pantau:'7A5A0E', jaga:'1E5C3F'};
-        s.cols.forEach((col, ci)=>{
-          const runs = [{text:col.p.toUpperCase(), options:{bold:true, fontSize:10, color:'8C6B14', charSpacing:3, breakLine:true, paraSpaceAfter:6}}];
+        const LC = {prioritas:['F8E4E2','8E2F2C'], pantau:['FBF0D6','7A5A0E'], jaga:['E3F1E9','1E5C3F']};
+        const W = (DK.W-2*DK.X)*IN, cw = DK_PCOL.map(f=> f*W);
+        const nItems = s.cols.reduce((a,c)=> a + c.items.length, 0);
+        const fsz = nItems<=6 ? 13 : nItems<=9 ? 12 : nItems<=12 ? 11 : 10;
+        const hc = (t)=> ({text:t, options:{bold:true, fontSize:9, color:'8C6B14', charSpacing:2, border:[{type:'none'},{type:'none'},{pt:1.5, color:'E3C46A'},{type:'none'}]}});
+        const rows = [[hc('STATUS'), hc('BRAND'), hc('PLAN'), hc('ALASAN')]];
+        const bd = {type:'solid', pt:0.75, color:'E6E1D6'};
+        s.cols.forEach(col=>{
+          rows.push([{text:col.p.toUpperCase(), options:{colspan:4, bold:true, fontSize:10, color:'FBD784', fill:{color:'0B1D26'}, charSpacing:3}}]);
           col.items.forEach(it=>{
-            runs.push({text:`[${PLAN_LVL[it.lvl].t}] `, options:{bold:true, fontSize:11, color:LC[it.lvl]}});
-            runs.push({text:`${it.names.join(', ')}: `, options:{bold:true, fontSize:11.5, color:'0B1D26'}});
-            runs.push({text:planCap(it.txt), options:{fontSize:11.5, color:'33454E', breakLine:true, paraSpaceAfter:8}});
+            const c = LC[it.lvl], o = {valign:'middle', border:[{type:'none'},{type:'none'},bd,{type:'none'}]};
+            rows.push([
+              {text:PLAN_LVL[it.lvl].t, options:{...o, bold:true, fontSize:fsz-1, color:c[1]}},
+              {text:it.names.join(', '), options:{...o, bold:true, fontSize:fsz, color:'0B1D26'}},
+              {text:planCap(it.act || it.txt), options:{...o, fontSize:fsz, color:'33454E'}},
+              {text:planCap(it.why || ''), options:{...o, fontSize:fsz-1, color:'5B6B73'}},
+            ]);
           });
-          sl.addText(runs, {x:(DK.X + ci*(colW+gap))*IN, y:DK.BT*IN, w:colW*IN, h:(DK.BB-DK.BT)*IN, fontFace:'Arial', valign:'top', margin:0, fit:'shrink'});
         });
+        if(s.cols.length) sl.addTable(rows, {x:DK.X*IN, y:DK.BT*IN, w:W, colW:cw, fontFace:'Arial', margin:[4,6,4,6], autoPage:false});
+        if(s.note) sl.addText(s.note, {x:DK.X*IN, y:(DK.BB-34)*IN, w:W, h:0.3, fontFace:'Arial', fontSize:9.5, color:'5B6B73', margin:0});
         footer(sl, page);
       } else if(s.kind==='recs'){
         sl.background = {color:'F6F2E8'};
