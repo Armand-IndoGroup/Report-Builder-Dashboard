@@ -1053,7 +1053,29 @@ html.dark .rv-pi .tag.t-j{background:rgba(251,215,132,.2); color:var(--gold);}
 .pcard2 .g{font-size:12.5px; font-weight:800; color:var(--muted);}
 .pcard2.up .g{color:var(--success);} .pcard2.down .g{color:var(--danger);}
 .pcard2 .fr{font-size:11.5px; color:var(--muted-2); margin-top:1px;}
-@media (max-width:640px){ .pcards{grid-template-columns:repeat(2, minmax(0,1fr));} }
+@media (max-width:640px){ .pcards{grid-template-columns:repeat(2, minmax(0,1fr));} }.hs-top{display:flex; flex-direction:column; gap:4px; margin-bottom:12px;}
+.hs-top h3{margin:0; font-family:'Playfair Display', Georgia, serif; font-size:20px; color:var(--ink);}
+.hs-tw{overflow-x:auto;}
+.hs-t{width:100%; border-collapse:collapse; font-size:13.5px; min-width:640px;}
+.hs-t th, .hs-t td{text-align:left !important;}
+.hs-t th{color:#8C6B14 !important; background:transparent !important;}
+.hs-t th{font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:#8C6B14; text-align:left; padding:8px 10px; border-bottom:2px solid #E3C46A; font-weight:700;}
+html.dark .hs-t th, .hs-t td{text-align:left;}
+.hs-t th{color:#FBD784;}
+.hs-t td{padding:9px 10px; border-bottom:1px solid var(--border); color:var(--ink); vertical-align:top;}
+.hs-r{cursor:pointer;} .hs-r:hover td{background:rgba(227,196,106,.10);}
+.hs-chev{color:var(--muted); font-size:11px; display:inline-block; transition:transform .15s;} .hs-r.open .hs-chev{transform:rotate(180deg);}
+.hs-d{font-size:11.5px; font-weight:700; color:var(--muted);}
+.hs-d.hu{color:var(--success);} .hs-d.hd{color:var(--danger);}
+.hs-new{font-size:10.5px; font-weight:700; background:#0B1D26; color:#FBD784; border-radius:999px; padding:1px 6px;}
+.hs-x td{background:rgba(227,196,106,.07); font-size:12.5px;}
+.hs-x span{display:inline-block; margin-right:16px;} .hs-x b{color:#8C6B14;} html.dark .hs-x b{color:#FBD784;}
+.hs-l{color:var(--danger);}
+.hs-lv{font-size:12px; color:var(--danger); margin-top:10px;}
+.hs-empty{padding:18px; text-align:center; color:var(--muted); font-size:13.5px;}
+.pcard2 .hl{font-size:11.5px; font-weight:700; color:#8C6B14; margin-top:6px; border-top:1px dashed var(--border); padding-top:5px;}
+html.dark .pcard2 .hl{color:#FBD784;}
+
 </style>
 </head>
 <body>
@@ -1093,6 +1115,7 @@ html.dark .rv-pi .tag.t-j{background:rgba(251,215,132,.2); color:var(--gold);}
       <li><a href="#tabel" data-nav="tabel"><svg aria-hidden="true"><use href="#i-tbl"/></svg>Tabel brand</a></li>
       <li><a href="#top10" data-nav="top10"><svg aria-hidden="true"><use href="#i-top"/></svg>Top 10 produk</a></li>
       <li><a href="#grafik" data-nav="grafik"><svg aria-hidden="true"><use href="#i-chart"/></svg>Grafik</a></li>
+      <li><a href="#host" data-nav="host"><svg aria-hidden="true"><use href="#i-db"/></svg>Host &amp; jadwal</a></li>
     </ul>
   </div>
   <div class="side-foot">
@@ -1303,6 +1326,19 @@ html.dark .rv-pi .tag.t-j{background:rgba(251,215,132,.2); color:var(--gold);}
     <div id="chartsWrap"></div>
   </div>
   </section>
+
+<section class="slide" id="hostSec">
+  <div class="sec-head" id="host">
+    <div class="sec-left">
+      <div class="sec-num" aria-hidden="true">05</div>
+      <div class="sec-text">
+        <div class="sec-eyebrow">Laporan host live</div>
+        <h2 class="sec-title">Host &amp; jadwal live</h2>
+      </div>
+    </div>
+  </div>
+  <div class="card"><div id="hostWrap"></div></div>
+</section>
 </div>
 <div id="deck" hidden role="dialog" aria-label="Presentasi">
   <div class="dk-stage"><img id="dkImg" alt=""><div class="dk-load"><span class="gate-spin"></span>Menyiapkan slide…</div></div>
@@ -2006,7 +2042,8 @@ let productCardsCache = {cards:[], label:'Live'};
 function shortProductName(name){
   const s = String(name||'').trim();
   const m = s.search(/\bMotif\b/i);
-  return m>0 ? s.slice(m).trim() : s;
+  const out = m>0 ? s.slice(m).trim() : s;
+  return /\bcouple\b/i.test(s) && !/\bcouple\b/i.test(out) ? 'Couple · ' + out : out;
 }
 
 function drawProductsToCanvas(cards, label){
@@ -4693,6 +4730,7 @@ function buildPlan(){
     if(gp!==null && isFinite(gp) && gp<=-10 && (gi===null || gi>=0) && (gt===null || gt>=0)){ acts.push(T.offer); why.push(`produk terjual ${rvSg(gp)}`); }
     const small = Math.max(r.gmvIni||0, r.gmvLalu||0) < RV_SMALL;
     const w = Math.abs((r.gmvIni||0) - (r.gmvLalu||0)), down = g!==null && isFinite(g) && g<0;
+    if(down && typeof hostPlanCheck==='function'){ const hc = hostPlanCheck(r.shop, r.platform); if(hc){ acts.unshift(hc.act); why.unshift(hc.why); } }
     if(!acts.length){
       if(small) out[p].push({lvl:'pantau', names:[r.shop], txt:`nilai masih kecil (${rvRp(r.gmvIni)}), pantau satu periode lagi.`, act:`nilai masih kecil (${rvRp(r.gmvIni)}), pantau satu periode lagi`, why:'GMV di bawah Rp1 jt', w});
       else if(down) out[p].push({lvl:'prioritas', names:[r.shop], txt:`${T.check} (GMV ${rvSg(g)}).`, act:T.check, why:`GMV ${rvSg(g)}`, w});
@@ -5034,7 +5072,7 @@ function pcCardsHTML(mk){
     <div class="n">${escapeHtml(x.r.shop)}</div><div class="p ${x.r.platform==='Shopee'?'sh':''}">${x.r.platform}</div>
     <div class="v">${escapeHtml(m.fmt(x.last))}</div><div class="g">${x.dl.t}</div>
     ${x.prev!=null ? `<div class="fr">dari ${escapeHtml(m.fmt(x.prev))}</div>` : ''}
-    ${multi ? `<div class="fr old">${escapeHtml(x.r.vals.slice(0,-1).map(v=> v==null ? '—' : m.fmt(v)).join(' · '))}</div>` : ''}</div>`).join('')}</div>`;
+    ${multi ? `<div class="fr old">${escapeHtml(x.r.vals.slice(0,-1).map(v=> v==null ? '—' : m.fmt(v)).join(' · '))}</div>` : ''}${(()=>{ const hl = typeof hostCardLines==='function' ? hostCardLines(x.r.shop, x.r.platform) : null; return hl ? `<div class="hl">${escapeHtml(hl[0])}</div>` : ''; })()}</div>`).join('')}</div>`;
 }
 let pcCardMetric = 'gmv';
 
@@ -5352,7 +5390,8 @@ function dkDrawCards(ctx, cd){
     const score = Math.abs(Math.log(ratio/1.15)) + empty*0.35;
     if(!best || score<best.s) best = {c, r, s:score};
   }
-  const {c, r} = best, ch = (bh-(r-1)*gap)/r, k = Math.max(0.6, Math.min(1.35, ch/(multi ? 235 : 215)));
+  const hasH = cd.items.some(x=> typeof hostCardLines==='function' && hostCardLines(x.r.shop, x.r.platform));
+  const {c, r} = best, ch = (bh-(r-1)*gap)/r, k = Math.max(0.6, Math.min(1.35, ch/((multi ? 235 : 215) + (hasH ? 34 : 0))));
   items.forEach((x, i)=>{
     const row = Math.floor(i/c), inRow = row===r-1 ? n - row*c : c, col = i - row*c;
     const cw = (bw-(inRow-1)*gap)/inRow, X0 = DK.X + col*(cw+gap), Y0 = DK.BT + row*(ch+gap);
@@ -5370,6 +5409,8 @@ function dkDrawCards(ctx, cd){
     }
     dkF(ctx, 700, 26*k); ctx.fillStyle = DKC.ink; ctx.fillText(dkFit(ctx, x.r.shop, inner), px, Y0 + 40*k);
     dkF(ctx, 500, 19*k); ctx.fillStyle = x.r.platform==='Shopee' ? '#E2552F' : DKC.muted; ctx.fillText(x.r.platform, px, Y0 + 68*k);
+    const hl = hasH ? hostCardLines(x.r.shop, x.r.platform) : null;
+    if(hl){ dkF(ctx, 700, 17*k); ctx.fillStyle = DKC.goldInk; ctx.fillText(dkFit(ctx, hl[0], inner), px, Y0 + 98*k); }
     let by = Y0 + ch - 18*k;
     if(multi){
       const olds = x.r.vals.slice(0, -1).map(v=> v==null ? '—' : m.fmt(v)).join(' · ');
@@ -5388,6 +5429,7 @@ function dkTop(rows, k){ return [...rows].filter(r=> r[k]!==null && r[k]!==undef
 // ---------- susun daftar slide ----------
 async function buildDeckSpecs(){
   await ensureSerifFont(); await dkLoadLogo();
+  try{ await hostEnsure(); }catch(e){}
   const ch = activeTab==='video' ? 'Video' : 'Live', l = L();
   const S = [];
   S.push({kind:'cover', ch});
@@ -5420,6 +5462,16 @@ async function buildDeckSpecs(){
     S.push({kind:'img', eyebrow:`04 · Top 10 produk TikTok ${ch}${cards.length>3 ? ` (${i/3+1}/${Math.ceil(cards.length/3)})` : ''}`,
       title: best ? `${dkShort(shortProductName(best.p.name), 48)} jadi produk terlaris ${best.c.shop} (Rp${formatCompactRp(best.p.gmvIni)})` : `Top 10 produk ${grp.map(c=> c.shop).join(', ')}`,
       draw:(ctx)=> dkDrawTop(ctx, grp, ch)});
+  }
+  // 05 · Host & jadwal live (hanya tab Live), tepat sebelum plan
+  if(activeTab!=='video'){
+    const H = hostSummary();
+    if(H && H.list.length){
+      for(let i=0; i<H.list.length; i+=9){
+        const part = Object.assign({}, H, {list: H.list.slice(i, i+9)});
+        S.push({kind:'img', eyebrow:`05 · Host & jadwal live${H.list.length>9 ? ` (${i/9+1}/${Math.ceil(H.list.length/9)})` : ''}`, title:H.title, draw:(ctx)=> dkDrawHost(ctx, part)});
+      }
+    }
   }
   // penutup: plan minggu/bulan depan per platform (dipecah per platform bila terlalu panjang)
   if(R && R.plan && R.plan.length){
@@ -5771,6 +5823,232 @@ async function downloadDeckPPT(){
 DL_ACTIONS['deck-pdf'] = ()=> downloadDeckPDF();
 DL_ACTIONS['deck-ppt'] = ()=> downloadDeckPPT();
 document.querySelectorAll('#deck [data-dk]').forEach(b=> b.addEventListener('click', ()=> b.dataset.dk==='pdf' ? downloadDeckPDF() : downloadDeckPPT()));
+
+// ---------- 05 · Host & jadwal live (dari Google Sheet laporan harian host) ----------
+const hostState = {key:'', data:null, loading:false, err:'', stats:null, statsKey:''};
+const HOST_BLOCKS = [['Pagi',0,720],['Siang',720,975],['Sore',975,1230],['Malam',1230,99999]];
+const HOST_DAY = 86400000;
+function hostIso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function hostNorm(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); }
+function hostHM(v){ v = ((Math.round(v/15)*15) % 1440 + 1440) % 1440; return `${String(Math.floor(v/60)).padStart(2,'0')}:${String(v%60).padStart(2,'0')}`; }
+function hostJam(m){ const j = m/60; return (Math.round(j*10)/10).toString().replace('.',','); }
+// dua periode terbaru di dashboard → rentang tanggal [{start,end}] (lama, baru)
+function hostPeriods(){
+  const starts = [...new Set(uploaded.map(f=> f.periodStart).filter(s=> s && s!=='0000-00-00'))].sort().slice(-2);
+  return starts.map(st=>{
+    const ends = uploaded.filter(f=> f.periodStart===st).map(periodEndOf).filter(Boolean).sort();
+    let end = ends[ends.length-1];
+    if(!end){
+      const d = new Date(st+'T00:00:00');
+      end = L().monthly ? hostIso(new Date(d.getFullYear(), d.getMonth()+1, 0)) : hostIso(new Date(d.getTime() + 6*HOST_DAY));
+    }
+    return {start:st, end};
+  });
+}
+async function hostEnsure(){
+  const P = hostPeriods();
+  if(!P.length || typeof db==='undefined' || !db.url || !db.code) return;
+  const key = P.map(p=> p.start+'_'+p.end).join('|');
+  if(hostState.key===key && (hostState.data || hostState.err)) return;
+  if(hostState.loading===key) return hostState.wait;
+  hostState.loading = key; hostState.err = '';
+  hostState.wait = (async ()=>{
+    try{
+      const j = await dbCall('host', {start:P[0].start, end:P[P.length-1].end});
+      hostState.data = j.host || {rows:[], roster:[], leave:[]}; hostState.err = '';
+    }catch(e){ hostState.data = null; hostState.err = e.message || String(e); }
+    hostState.key = key; hostState.loading = false; hostState.statsKey = '';
+    try{ renderReview(); renderCharts(); }catch(e){ console.error(e); }
+  })();
+  return hostState.wait;
+}
+// hitung satu periode untuk satu set baris laporan
+function hostCalc(rows){
+  const plat = {}, ph = {};
+  rows.forEach(x=>{
+    const p = plat[x.p] = plat[x.p] || {n:0, min:0};
+    p.n++; p.min += x.e - x.s;
+    const h = ph[x.p] = ph[x.p] || {}; h[x.h] = (h[x.h]||0) + 1;
+  });
+  // sesi: laporan host yang sama, tanggal sama, jam bertumpuk (Shopee + TikTok bersamaan) = 1 sesi
+  const g = {}, ses = [];
+  rows.forEach(x=> (g[x.h+'|'+x.d] = g[x.h+'|'+x.d] || []).push(x));
+  Object.values(g).forEach(Lr=>{
+    Lr.sort((a,b)=> a.s-b.s); let cur = null;
+    Lr.forEach(x=>{
+      if(cur && x.s <= cur.e - 30) cur.e = Math.max(cur.e, x.e);
+      else { cur = {h:x.h, d:x.d, s:x.s, e:x.e}; ses.push(cur); }
+    });
+  });
+  const hosts = {}; ses.forEach(s=> hosts[s.h] = (hosts[s.h]||0) + 1);
+  const min = ses.reduce((a,s)=> a + s.e - s.s, 0);
+  return {ses:ses.length, min, hosts, plat, ph, days: new Set(rows.map(x=> x.d)).size};
+}
+function hostPola(rows){
+  const med = (a)=>{ a = a.slice().sort((x,y)=> x-y); const n = a.length; return n%2 ? a[(n-1)/2] : (a[n/2-1]+a[n/2])/2; };
+  return HOST_BLOCKS.map(([k,a,b])=>{
+    const X = rows.filter(x=> x.s>=a && x.s<b);
+    if(!X.length) return null;
+    return {k, s:med(X.map(x=> x.s)), e:med(X.map(x=> x.e)), days:new Set(X.map(x=> x.d)).size};
+  }).filter(Boolean);
+}
+function hostPolaText(pola){ return pola.map(b=> `${b.k} ${hostHM(b.s)}–${hostHM(b.e)}`).join(', '); }
+function hostLeave(hosts, per){
+  if(!hostState.data || !per) return [];
+  const out = {};
+  (hostState.data.leave||[]).forEach(([h, jenis, a, b, dur])=>{
+    if(!hosts.includes(h)) return;
+    const s = a > per.start ? a : per.start, e = b < per.end ? b : per.end;
+    if(s > e) return;
+    const n = Math.round((new Date(e) - new Date(s))/HOST_DAY) + 1;
+    const k = h+'|'+(jenis||'Cuti').toLowerCase();
+    out[k] = out[k] || {h, j:(jenis||'cuti').toLowerCase(), n:0, half:/setengah/i.test(dur||'')};
+    out[k].n += n;
+  });
+  return Object.values(out);
+}
+function hostLeaveText(lv){ return lv.map(x=> `${x.h} ${x.j} ${x.half ? '½' : x.n} hari`).join(', '); }
+// statistik per brand: {cur, prev, pola, polaPrev, platPola, leave}
+function hostStats(){
+  if(!hostState.data) return null;
+  const P = hostPeriods(), key = hostState.key + '#' + P.map(p=> p.start).join();
+  if(hostState.statsKey===key) return hostState.stats;
+  const rows = (hostState.data.rows||[]).map(r=> ({d:r[0], h:r[1], p:r[2], b:r[3], s:+r[4], e:+r[5]}));
+  const cur = P[P.length-1], prev = P.length>1 ? P[0] : null;
+  const inP = (x, p)=> p && x.d>=p.start && x.d<=p.end;
+  const out = {};
+  [...new Set(rows.map(x=> hostNorm(x.b)))].forEach(bk=>{
+    const R = rows.filter(x=> hostNorm(x.b)===bk), Rc = R.filter(x=> inP(x, cur)), Rp = R.filter(x=> inP(x, prev));
+    if(!Rc.length && !Rp.length) return;
+    const c = hostCalc(Rc), p = prev ? hostCalc(Rp) : null;
+    const platPola = {}, platPolaPrev = {};
+    ['TikTok','Shopee'].forEach(pl=>{ platPola[pl] = hostPola(Rc.filter(x=> x.p===pl)); platPolaPrev[pl] = hostPola(Rp.filter(x=> x.p===pl)); });
+    const allHosts = [...new Set(R.map(x=> x.h))];
+    out[bk] = {name: (Rc[0]||Rp[0]).b, cur:c, prev:p, pola:hostPola(Rc), platPola, platPolaPrev,
+      leave: hostLeave(allHosts, cur), leavePrev: hostLeave(allHosts, prev)};
+  });
+  hostState.stats = out; hostState.statsKey = key;
+  return out;
+}
+function hostFor(shop){ const S = hostStats(); return S ? S[hostNorm(shop)] || null : null; }
+// satu platform satu brand (untuk kartu toko & plan)
+function hostPlat(shop, platform){
+  const b = hostFor(shop); if(!b) return null;
+  const c = b.cur.plat[platform], p = b.prev ? b.prev.plat[platform] : null;
+  if(!c && !p) return null;
+  const hc = b.cur.ph[platform] || {}, hp = b.prev ? (b.prev.ph[platform] || {}) : null;
+  return {n: c ? c.n : 0, min: c ? c.min : 0, nPrev: p ? p.n : null, minPrev: p ? p.min : null,
+    hosts: Object.entries(hc).sort((a,b)=> b[1]-a[1]).map(([h,n])=> ({h, n, baru: !!hp && !hp[h]})),
+    pola: b.platPola[platform] || [], polaPrev: b.platPolaPrev[platform] || [], leave: b.leave};
+}
+function hostCardLines(shop, platform){
+  if(activeTab==='video') return null;
+  const x = hostPlat(shop, platform); if(!x) return null;
+  const arr = x.minPrev==null ? '' : Math.round(x.min/60)===Math.round(x.minPrev/60) ? ' =' : x.min > x.minPrev ? ' ▲' : ' ▼';
+  return [`${x.n} live · ${Math.round(x.min/60)} jam${arr}`];
+}
+// aturan plan B: GMV turun dan jam live platform turun ≥10% → kembalikan jam live ke jadwal normal
+function hostPlanCheck(shop, platform){
+  if(activeTab==='video') return null;
+  const x = hostPlat(shop, platform);
+  if(!x || !x.minPrev || x.minPrev<=0) return null;
+  const g = (x.min - x.minPrev) / x.minPrev * 100;
+  if(g > -10) return null;
+  const norm = x.polaPrev.length ? x.polaPrev : x.pola;
+  const lv = x.leave;
+  const act = `kembalikan jam live ke jadwal normal${norm.length ? ` (${hostPolaText(norm)})` : ''}`;
+  let why = `jam live ${hostJam(x.min)} jam, turun dari ${hostJam(x.minPrev)} jam`;
+  if(lv.length) why += `; ${hostLeaveText(lv)}`;
+  return {act, why};
+}
+function hostSummary(){
+  const S = hostStats(); if(!S) return null;
+  const pass = (b)=> !(filt && filt.shops && filt.shops.size) || [...filt.shops].some(s=> hostNorm(s)===hostNorm(b.name));
+  const list = Object.values(S).filter(pass).filter(b=> b.cur.ses>0 || (b.prev && b.prev.ses>0)).sort((a,b)=> b.cur.ses-a.cur.ses);
+  const tot = list.reduce((a,b)=> a + b.cur.ses, 0), totP = list.reduce((a,b)=> a + (b.prev ? b.prev.ses : 0), 0);
+  const jam = list.reduce((a,b)=> a + b.cur.min, 0);
+  const hasPrev = list.some(b=> b.prev);
+  const l = L(), w = l.monthly ? 'bulan' : 'minggu';
+  const dlt = tot - totP;
+  const title = !list.length ? '' : hasPrev
+    ? `${tot} sesi live ${w} ini, ${dlt===0 ? 'sama dengan' : dlt>0 ? `naik ${dlt} dari` : `turun ${-dlt} dari`} ${w} lalu`
+    : `${tot} sesi live ${w} ini`;
+  return {list, tot, totP, jam, title};
+}
+function hostArrow(c, p, fmt){
+  if(p==null) return '';
+  const same = fmt(c)===fmt(p), up = c>p;
+  return ` <span class="hs-d ${same ? '' : up ? 'hu' : 'hd'}">${same ? '=' : up ? '▲' : '▼'} ${fmt(p)}</span>`;
+}
+function hostHosts(b){ const pp = b.prev ? b.prev.hosts : null; return Object.entries(b.cur.hosts).sort((x,y)=> y[1]-x[1]).map(([h])=> ({h, baru: !!pp && !pp[h]})); }
+function hostRange(b){ if(!b.pola.length) return '—'; const f = b.pola[0], l = b.pola[b.pola.length-1]; return `${hostHM(f.s)}–${hostHM(l.e)} · ${b.pola.length} sesi`; }
+function hostLeaveAll(list){ const all = []; list.forEach(b=> b.leave.forEach(x=>{ if(!all.some(y=> y.h===x.h && y.j===x.j)) all.push(x); })); return all; }
+function renderHost(){
+  const sec = document.getElementById('hostSec'), wrap = document.getElementById('hostWrap');
+  if(!sec || !wrap) return;
+  const video = activeTab==='video';
+  sec.style.display = video ? 'none' : '';
+  document.querySelectorAll('[data-nav="host"]').forEach(a=> a.parentElement.style.display = video ? 'none' : '');
+  if(video) return;
+  if(!uploaded.length){ wrap.innerHTML = `<div class="hs-empty">Pilih periode dulu untuk melihat sesi dan jadwal host.</div>`; return; }
+  if(typeof db==='undefined' || !db.url || !db.code){ wrap.innerHTML = `<div class="hs-empty">Data host dibaca dari Google Sheet laporan host lewat database. Masuk dengan kode akses untuk melihatnya.</div>`; return; }
+  if(!hostState.data && !hostState.err){ wrap.innerHTML = `<div class="hs-empty">Memuat data host…</div>`; hostEnsure(); return; }
+  if(hostState.err){ wrap.innerHTML = `<div class="hs-empty">Data host belum bisa dibaca: ${escapeHtml(hostState.err)}</div>`; return; }
+  const H = hostSummary();
+  if(!H || !H.list.length){ wrap.innerHTML = `<div class="hs-empty">Belum ada laporan host untuk periode ini.</div>`; return; }
+  const P = hostPeriods(), cur = P[P.length-1];
+  const fJ = (m)=> String(Math.round(m/60)), fN = (v)=> String(v);
+  const lv = hostLeaveAll(H.list);
+  wrap.innerHTML = `<div class="hs-top"><h3>${escapeHtml(H.title)}</h3><span class="note" style="margin:0">${escapeHtml(cur.start)} s.d. ${escapeHtml(cur.end)} · total ${Math.round(H.jam/60)} jam live · klik baris untuk melihat jadwal lengkap</span></div>
+  <div class="hs-tw"><table class="hs-t"><thead><tr><th>Brand</th><th>Sesi</th><th>Jam live</th><th>Host</th><th>Jadwal</th></tr></thead><tbody>${H.list.map((b, i)=> `
+    <tr class="hs-r" data-i="${i}"><td><b>${escapeHtml(b.name)}</b></td><td>${b.cur.ses}${hostArrow(b.cur.ses, b.prev ? b.prev.ses : null, fN)}</td>
+      <td>${fJ(b.cur.min)}${hostArrow(b.cur.min, b.prev ? b.prev.min : null, fJ)}</td>
+      <td>${hostHosts(b).map(x=> escapeHtml(x.h) + (x.baru ? ' <span class="hs-new">baru</span>' : '')).join(', ')}</td>
+      <td>${escapeHtml(hostRange(b))} <span class="hs-chev" aria-hidden="true">▾</span></td></tr>
+    <tr class="hs-x" data-x="${i}" hidden><td colspan="5">${b.pola.map(x=> `<span><b>${x.k}</b> ${hostHM(x.s)}–${hostHM(x.e)} · ${x.days} hari</span>`).join('')}${b.leave.length ? `<span class="hs-l">${escapeHtml(hostLeaveText(b.leave))}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  ${lv.length ? `<div class="hs-lv">Cuti/sakit: ${escapeHtml(hostLeaveText(lv))}</div>` : ''}`;
+  wrap.querySelectorAll('.hs-r').forEach(r=> r.addEventListener('click', ()=>{ const x = wrap.querySelector(`[data-x="${r.dataset.i}"]`); x.hidden = !x.hidden; r.classList.toggle('open', !x.hidden); }));
+}
+// tampilkan setiap kali grafik dirender (ikut tab, filter, periode)
+window.renderCharts = (function(orig){ return function(){ const r = orig.apply(this, arguments); try{ renderHost(); }catch(e){ console.error(e); } return r; }; })(window.renderCharts);
+
+// ---------- slide Host & jadwal live (canvas): garis waktu jadwal ----------
+function dkDrawHost(ctx, H){
+  const list = H.list, n = list.length, T0 = 7*60, T1 = 25*60;
+  const lv = hostLeaveAll(list), noteH = lv.length ? 72 : 0;
+  const X = DK.X, W = DK.W-2*DK.X, nameW = 330, statW = 360, bx = X + nameW, bw = W - nameW - statW - 30;
+  const top = DK.BT + 40, avail = DK.BB - top - noteH;
+  const rh = Math.min(118, avail / Math.max(1, n)), k = Math.max(0.65, Math.min(1.15, rh/100));
+  const tx = (m)=> bx + (Math.max(T0, Math.min(T1, m)) - T0) / (T1 - T0) * bw;
+  // sumbu jam
+  dkF(ctx, 600, 18); ctx.fillStyle = '#93A0A6';
+  for(let h=8; h<=24; h+=2){ const x = tx(h*60); ctx.fillText(String(h).padStart(2,'0'), x - 11, DK.BT + 18); ctx.fillStyle = 'rgba(11,29,38,.06)'; ctx.fillRect(x, top - 6, 1.5, rh*n); ctx.fillStyle = '#93A0A6'; }
+  list.forEach((b, i)=>{
+    const y = top + i*rh, mid = y + rh/2;
+    if(i%2===0){ ctx.fillStyle = 'rgba(227,196,106,.09)'; ctx.fillRect(X, y, W, rh); }
+    ctx.fillStyle = DKC.line; ctx.fillRect(X, y + rh - 1.5, W, 1.5);
+    dkF(ctx, 700, 27*k); ctx.fillStyle = DKC.ink; ctx.fillText(dkFit(ctx, b.name, nameW - 20), X + 16, mid - 4*k);
+    const hs = hostHosts(b).map(x=> x.h + (x.baru ? ' (baru)' : '')).join(', ');
+    dkF(ctx, 400, 17*k); ctx.fillStyle = DKC.muted; ctx.fillText(dkFit(ctx, hs, nameW - 20), X + 16, mid + 22*k);
+    const bh = Math.min(34, rh*0.36);
+    dkRR(ctx, bx, mid - bh/2, bw, bh, 6); ctx.fillStyle = '#ECE6D8'; ctx.fill();
+    b.pola.forEach(p=>{
+      const x0 = tx(p.s), x1 = tx(p.e); if(x1 - x0 < 2) return;
+      dkRR(ctx, x0, mid - bh/2, x1 - x0, bh, 5); ctx.fillStyle = DKC.navy; ctx.fill();
+      dkF(ctx, 700, 14*k); const t = `${hostHM(p.s)}–${hostHM(p.e)}`;
+      if(ctx.measureText(t).width < x1 - x0 - 10){ ctx.fillStyle = DKC.goldL; ctx.fillText(t, x0 + (x1-x0-ctx.measureText(t).width)/2, mid + 5*k); }
+    });
+    const sx = bx + bw + 30, pv = b.prev;
+    dkF(ctx, 800, 26*k); ctx.fillStyle = DKC.ink;
+    const main = `${b.cur.ses} sesi · ${Math.round(b.cur.min/60)} jam`; ctx.fillText(dkFit(ctx, main, statW - 10), sx, mid - 4*k);
+    if(pv){
+      const up = b.cur.min >= pv.min, same = Math.round(b.cur.min/60)===Math.round(pv.min/60);
+      dkF(ctx, 700, 17*k); ctx.fillStyle = same ? DKC.muted : up ? DKC.up : DKC.down;
+      ctx.fillText(dkFit(ctx, `${same ? '=' : up ? '▲' : '▼'} dari ${pv.ses} sesi · ${Math.round(pv.min/60)} jam`, statW - 10), sx, mid + 22*k);
+    }
+  });
+  if(lv.length){ dkF(ctx, 400, 19); ctx.fillStyle = DKC.down; const ls = dkWrap(ctx, 'Cuti/sakit: ' + hostLeaveText(lv), W, 2); ls.forEach((t, j)=> ctx.fillText(t, X, DK.BB - 10 - (ls.length-1-j)*26)); }
+}
 
 // init
 loadUserMap().then(()=> render());
