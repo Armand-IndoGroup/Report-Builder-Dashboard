@@ -6453,7 +6453,9 @@ function motifIndex(){
   rows.forEach(r=>{
     const url = r[0];
     brands.forEach((b, i)=>{ const n = String(r[3+i]||'').replace(/\s+/g,' ').trim().toUpperCase(); if(!n) return;
-      by[i].set(n, url); if(!any.has(n) || (!any.get(n) && url)) any.set(n, url); });
+      // baris berikutnya lebih baru (foto OPTIMASI ada di akhir) → menimpa bila punya foto
+      if(url || !by[i].has(n)) by[i].set(n, url);
+      if(url || !any.has(n)) any.set(n, url); });
   });
   motifState.idx = {brands: brands.map(b=> String(b).toLowerCase().trim()), by, any};
   return motifState.idx;
@@ -6506,8 +6508,9 @@ async function motifPreload(urls){
   await Promise.race([work, new Promise(r=> setTimeout(r, 10000))]);
 }
 function motifInitials(name){ const k = motifKeyOf(name).replace(/^BLOUSE\s+/,''); return (k.replace(/[^A-Z0-9 ]/g,'').split(' ').filter(Boolean).map(w=> w[0]).join('').slice(0,2) || k.slice(0,2) || '?'); }
+function motifWebSrc(u){ return /^drive:/.test(u) ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(u.slice(6))}&sz=w600` : u; }
 function motifThumbHTML(shop, p, cls){
-  const u = motifUrl(shop, p.name);
+  const u = motifWebSrc(motifUrl(shop, p.name));
   return u ? `<span class="mimg ${cls||''}"><img src="${escapeHtml(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('none'); this.remove();"><b>${escapeHtml(motifInitials(p.name))}</b></span>`
            : `<span class="mimg none ${cls||''}"><b>${escapeHtml(motifInitials(p.name))}</b></span>`;
 }
