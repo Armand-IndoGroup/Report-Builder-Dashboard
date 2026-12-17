@@ -1173,6 +1173,42 @@ html[data-page="kelola"] #fbar .pgtabs button.on{border-bottom-color:transparent
   section[data-pg="toko"] #grafik{display:none;}
   section[data-pg="toko"]:has(#grafik){display:none !important;}
 }
+/* ---- Top 10 dengan foto motif ---- */
+#productsWrap .pgrid{grid-template-columns:repeat(auto-fill, minmax(500px, 1fr));}
+.mimg{position:relative; display:block; overflow:hidden; background:#EDE6D6; border-radius:10px;}
+.mimg img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;}
+.mimg b{display:none;}
+.mimg.none{display:flex; align-items:center; justify-content:center;}
+.mimg.none b{display:block; font-family:var(--serif); font-size:20px; color:#B9A77A; letter-spacing:.04em;}
+html.dark .mimg{background:#1D3540;} html.dark .mimg.none b{color:#7F8F96;}
+.mpods{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; padding:12px 14px 4px;}
+.mpod{position:relative; background:var(--card-solid); border:1px solid var(--border); border-radius:12px; overflow:hidden; min-width:0;}
+.mpod .mimg.big{aspect-ratio:1/1; border-radius:0;}
+.mpod .mimg.big.none b{font-size:30px;}
+.mrk{position:absolute; top:8px; left:8px; background:#0B1D26; color:#FBD784; border-radius:999px; font-size:12px; font-weight:800; padding:2px 9px;}
+.mpod .mt{padding:8px 10px 10px;}
+.mpod .mt b{display:block; font-size:13.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mpod .mv{font-size:15px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:2px;}
+.mpod .mm{display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11.5px; color:var(--muted); margin-top:2px; flex-wrap:wrap;}
+.mpod .plalu-t{display:block; font-size:11px; color:var(--muted); margin-top:2px;}
+.mlist{list-style:none; margin:6px 0 0; padding:0;}
+.mrow{display:grid; grid-template-columns:24px 44px minmax(0,1fr) auto; gap:10px; align-items:center; padding:7px 14px; border-top:1px solid var(--border);}
+.mrow:nth-child(odd){background:var(--zebra);}
+.mrow .mimg.sm{width:44px; height:44px; border-radius:8px;}
+.mrow .mimg.sm.none b{font-size:13px;}
+.mrow .mn{min-width:0;} .mrow .mn b{display:block; font-size:13px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mrow .mn span{font-size:11.5px; color:var(--muted);}
+.mrow .mg{text-align:right; font-size:11.5px;} .mrow .mg b{display:block; font-size:13px; color:var(--ink); font-variant-numeric:tabular-nums;}
+@media (max-width:760px){
+  #productsWrap .pgrid{grid-template-columns:none;}
+  .mpods{grid-template-columns:1fr 1fr; padding:10px 10px 2px; gap:8px;}
+  .mpod:first-child{grid-column:1 / -1;}
+  .mpod:first-child .mimg.big{aspect-ratio:4/3;}
+  .mpod:not(:first-child) .mt b{font-size:12.5px;} .mpod:not(:first-child) .mv{font-size:13.5px;}
+  .mrow{grid-template-columns:20px 40px minmax(0,1fr) auto; gap:8px; padding:6px 10px;}
+  .mrow .mimg.sm{width:40px; height:40px;}
+  #productsWrap .mpod .plalu-t, #productsWrap .mrow .plalu-t{display:none;}
+}
 
 </style>
 </head>
@@ -5634,17 +5670,18 @@ async function buildDeckSpecs(){
     const cd = pcCardsData(k); if(!cd.items.length) continue;
     S.push({kind:'img', eyebrow:`03 · Kartu toko · ${nmC[k]} ${ch}`, title: pcCardsTitle(k), draw:(ctx)=> dkDrawCards(ctx, cd)});
   }
-  // 04 · Top 10 motif TikTok lalu Shopee, 3 toko per slide
-  for(const plat of ['TikTok','Shopee']){
-  const cards = buildTopProducts(activeTab, plat);
-  for(let i=0;i<cards.length;i+=3){
-    const grp = cards.slice(i, i+3);
-    const best = grp.map(c=> ({c, p:c.top[0]})).filter(x=> x.p).sort((a,b)=> b.p.gmvIni-a.p.gmvIni)[0];
-    S.push({kind:'img', eyebrow:`04 · Top 10 motif ${plat} ${ch}${cards.length>3 ? ` (${i/3+1}/${Math.ceil(cards.length/3)})` : ''}`,
-      title: best ? `${dkShort(shortProductName(best.p.name), 48)} jadi motif terlaris ${best.c.shop} ${plat} (Rp${formatCompactRp(best.p.gmvIni)})` : `Top 10 produk ${grp.map(c=> c.shop).join(', ')}`,
-      draw:(ctx)=> dkDrawTop(ctx, grp, ch)});
-  }
-  }
+  // 04 · Top 10 motif TikTok lalu Shopee, 1 brand per slide (motif #1 besar + grid foto)
+  const tops = ['TikTok','Shopee'].map(plat=> ({plat, cards: buildTopProducts(activeTab, plat).filter(c=> c.top.length)}));
+  try{
+    await Promise.race([motifEnsure(), new Promise(r=> setTimeout(r, 6000))]);
+    await motifPreload(tops.flatMap(t=> t.cards.flatMap(c=> c.top.map(p=> motifUrl(c.shop, p.name)))));
+  }catch(e){}
+  tops.forEach(({plat, cards})=> cards.forEach(c=>{
+    const p = c.top[0];
+    S.push({kind:'img', eyebrow:`04 · Top 10 motif ${plat} ${ch} · ${c.shop}`,
+      title: `${dkShort(shortProductName(p.name), 48)} jadi motif terlaris ${c.shop} ${plat} (Rp${formatCompactRp(p.gmvIni)})`,
+      draw:(ctx)=> dkDrawTopBrand(ctx, c, ch)});
+  }));
   // 05 · Host & jadwal live (hanya tab Live), tepat sebelum plan
   if(activeTab!=='video'){
     const H = hostSummary();
@@ -6403,6 +6440,149 @@ function tpMobileNav(){
 window.renderTopProducts = (function(orig){ return function(){ const r = orig.apply(this, arguments); try{ tpMobileNav(); }catch(e){ console.error(e); } return r; }; })(window.renderTopProducts);
 // HP: ketuk baris brand untuk detail
 document.addEventListener('click', (e)=>{ const b = e.target.closest('#brandCards .bc'); if(b) b.classList.toggle('open'); });
+
+// ---------- Foto motif dari katalog (Google Sheet "IDN-NAMA MOTIF INDO") ----------
+const MOTIF_LS = 'rb-motif-v1', MOTIF_TTL = 60*60*1000;
+const motifState = {cat:null, at:0, loading:null, idx:null, imgs:new Map(), imgWait:new Map()};
+function motifKeyOf(name){
+  return shortProductName(name).replace(/^Couple\s*·\s*/i,'').replace(/^Motif\s+/i,'').replace(/\s+/g,' ').trim().toUpperCase();
+}
+function motifIndex(){
+  if(motifState.idx || !motifState.cat) return motifState.idx;
+  const {brands, rows} = motifState.cat, by = brands.map(()=> new Map()), any = new Map();
+  rows.forEach(r=>{
+    const url = r[0];
+    brands.forEach((b, i)=>{ const n = String(r[3+i]||'').replace(/\s+/g,' ').trim().toUpperCase(); if(!n) return;
+      by[i].set(n, url); if(!any.has(n) || (!any.get(n) && url)) any.set(n, url); });
+  });
+  motifState.idx = {brands: brands.map(b=> String(b).toLowerCase().trim()), by, any};
+  return motifState.idx;
+}
+// link foto motif untuk satu produk di satu toko ('' bila tidak ada)
+function motifUrl(shop, name){
+  const ix = motifIndex(); if(!ix) return '';
+  const s = hostNorm(shop);
+  const bi = ix.brands.findIndex(b=> b && (s===b || s.includes(b) || b.includes(s)));
+  const key = motifKeyOf(name), blouse = /\b(blouse|blous|blus)\b/i.test(name);
+  const tries = [];
+  if(blouse) tries.push('BLOUSE ' + key);
+  tries.push(key);
+  const w = key.split(' '); if(w.length>1) tries.push(w[0]);
+  for(const m of [bi>-1 ? ix.by[bi] : null, ix.any]){
+    if(!m) continue;
+    for(const k of tries){ if(m.has(k)) return m.get(k) || ''; }
+  }
+  return '';
+}
+async function motifEnsure(){
+  if(typeof db==='undefined' || !db.url || !db.code) return;
+  if(!motifState.cat){ try{ const c = JSON.parse(localStorage.getItem(MOTIF_LS) || 'null'); if(c && c.cat){ motifState.cat = c.cat; motifState.at = c.t||0; motifState.idx = null; } }catch(e){} }
+  if(motifState.cat && Date.now() - motifState.at < MOTIF_TTL) return;
+  if(motifState.loading) return motifState.loading;
+  motifState.loading = (async ()=>{
+    try{
+      const j = await dbCall('motifs');
+      const changed = JSON.stringify(j.motifs) !== JSON.stringify(motifState.cat);
+      motifState.cat = j.motifs; motifState.at = Date.now(); motifState.idx = null;
+      try{ localStorage.setItem(MOTIF_LS, JSON.stringify({t:motifState.at, cat:motifState.cat})); }catch(e){}
+      if(changed){ try{ renderTopProducts(); }catch(e){} if(typeof deck!=='undefined' && !document.documentElement.classList.contains('present')) deck.slides = []; }
+    }catch(e){ console.warn('Katalog motif:', e.message||e); }
+    motifState.loading = null;
+  })();
+  return motifState.loading;
+}
+// foto untuk canvas (slide/PDF/PPT): diambil lewat Apps Script sebagai data, maks. ~10 detik
+async function motifPreload(urls){
+  urls = [...new Set(urls.filter(Boolean))].filter(u=> !motifState.imgs.has(u));
+  if(!urls.length || typeof db==='undefined' || !db.code) return;
+  const load = (u, data)=> new Promise(res=>{ const im = new Image(); im.onload = ()=>{ motifState.imgs.set(u, im); res(); }; im.onerror = ()=>{ motifState.imgs.set(u, null); res(); }; im.src = data; });
+  const work = (async ()=>{
+    for(let i=0;i<urls.length;i+=12){
+      const part = urls.slice(i, i+12);
+      try{ const j = await dbCall('imgs', {urls: part}); await Promise.all(part.map(u=> j.imgs && j.imgs[u] ? load(u, j.imgs[u]) : (motifState.imgs.set(u, null), null))); }
+      catch(e){ part.forEach(u=> motifState.imgs.set(u, null)); }
+    }
+  })();
+  await Promise.race([work, new Promise(r=> setTimeout(r, 10000))]);
+}
+function motifInitials(name){ const k = motifKeyOf(name).replace(/^BLOUSE\s+/,''); return (k.replace(/[^A-Z0-9 ]/g,'').split(' ').filter(Boolean).map(w=> w[0]).join('').slice(0,2) || k.slice(0,2) || '?'); }
+function motifThumbHTML(shop, p, cls){
+  const u = motifUrl(shop, p.name);
+  return u ? `<span class="mimg ${cls||''}"><img src="${escapeHtml(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('none'); this.remove();"><b>${escapeHtml(motifInitials(p.name))}</b></span>`
+           : `<span class="mimg none ${cls||''}"><b>${escapeHtml(motifInitials(p.name))}</b></span>`;
+}
+
+// Top 10 web: 3 teratas berfoto besar (podium), peringkat 4–10 daftar berfoto kecil
+function renderProductCard(c, label, idx){
+  const rp = (n)=> 'Rp '+fmtInt(n);
+  const topSum = c.top.reduce((s,p)=> s+p.gmvIni, 0);
+  const share = c.shopGmv>0 ? (topSum/c.shopGmv*100) : null;
+  const unit = c.unit || 'pcs';
+  const gr = (p)=> !c.has2 ? '' : p.gmvLalu>0 ? fmtGrowth(growth(p.gmvIni, p.gmvLalu)) : `<span class="pnew" title="Belum ada GMV di periode lalu">Baru</span>`;
+  const lalu = (p)=> c.has2 && p.gmvLalu>0 ? `<span class="plalu-t">${escapeHtml(L().prev)} ${rp(p.gmvLalu)}</span>` : '';
+  const head = `
+    <div class="pcard-head">
+      <div class="pcard-shop"><span class="platform-label ${c.platform==='Shopee'?'shopee':'tiktok'}">${c.platform||'TikTok'}</span>${escapeHtml(c.shop)}</div>
+      ${c.top.length && share!==null ? `<div class="pcard-share">Top ${c.top.length}: ${share.toFixed(1).replace('.',',')}% GMV ${label}</div>` : ''}
+    </div>`;
+  if(c.top.length===0) return `<div class="pcard" data-shop="${escapeHtml(c.shop)}">${head}<div class="pempty">Belum ada produk dengan GMV ${label} di periode ini.</div></div>`;
+  const pod = c.top.slice(0,3).map((p,i)=> `
+    <div class="mpod">${motifThumbHTML(c.shop, p, 'big')}<span class="mrk">#${i+1}</span>
+      <div class="mt"><b title="${escapeHtml(p.name)}">${escapeHtml(shortProductName(p.name))}</b>
+        <div class="mv">${rp(p.gmvIni)}</div><div class="mm"><span>${fmtInt(p.pcsIni)} ${unit}</span>${gr(p)}</div>${lalu(p)}</div></div>`).join('');
+  const list = c.top.slice(3).map((p,i)=> `
+    <li class="mrow"><span class="prank">${i+4}</span>${motifThumbHTML(c.shop, p, 'sm')}
+      <div class="mn"><b title="${escapeHtml(p.name)}">${escapeHtml(shortProductName(p.name))}</b><span>${fmtInt(p.pcsIni)} ${unit}${c.has2 && p.gmvLalu>0 ? `<span class="plalu-t"> · ${escapeHtml(L().prev)} ${rp(p.gmvLalu)}</span>` : ''}</span></div>
+      <div class="mg"><b>${rp(p.gmvIni)}</b>${gr(p)}</div></li>`).join('');
+  const foot = `<div class="pfoot">${c.top.length} dari ${c.productCount} produk yang menghasilkan GMV ${label}.${c.has2 ? '' : ' Belum ada file periode lalu untuk toko ini.'}</div>`;
+  return `<div class="pcard mcard" data-shop="${escapeHtml(c.shop)}">${head}<div class="mpods">${pod}</div>${list ? `<ol class="mlist">${list}</ol>` : ''}${foot}</div>`;
+}
+window.renderTopProducts = (function(orig){ return function(){ try{ motifEnsure(); }catch(e){} return orig.apply(this, arguments); }; })(window.renderTopProducts);
+
+// ---------- slide: 1 brand per slide, motif #1 besar + 9 motif lain dalam grid ----------
+function dkImgCover(ctx, img, x, y, w, h, r, name){
+  ctx.save(); dkRR(ctx, x, y, w, h, r); ctx.clip();
+  if(img){
+    const s = Math.max(w/img.width, h/img.height), iw = img.width*s, ih = img.height*s;
+    ctx.drawImage(img, x + (w-iw)/2, y + (h-ih)/2, iw, ih);
+  } else {
+    ctx.fillStyle = '#EDE6D6'; ctx.fillRect(x, y, w, h);
+    dkF(ctx, 700, Math.min(w, h)*0.28, DK_SERIF); ctx.fillStyle = '#B9A77A'; ctx.textAlign = 'center';
+    ctx.fillText(motifInitials(name), x + w/2, y + h/2 + Math.min(w,h)*0.1); ctx.textAlign = 'left';
+  }
+  ctx.restore();
+}
+function dkDrawTopBrand(ctx, c, label){
+  const X = DK.X, Y = DK.BT, W = DK.W-2*DK.X, H = DK.BB-DK.BT, gap = 22;
+  const unit = c.unit || 'pcs';
+  const grT = (p)=> !c.has2 ? null : p.gmvLalu>0 ? (()=>{ const g = growth(p.gmvIni, p.gmvLalu); return {t:`${g>=0?'▲':'▼'} ${Math.abs(g).toFixed(1).replace('.',',')}%`, c: g>=0 ? DKC.up : DKC.down}; })() : {t:'Baru', c:DKC.goldInk};
+  const img = (p)=> { const u = motifUrl(c.shop, p.name); return u ? motifState.imgs.get(u) || null : null; };
+  // kiri: motif #1
+  const LW = Math.round(W*0.40), top = c.top[0];
+  dkRR(ctx, X, Y, LW, H, 18); ctx.fillStyle = DKC.card; ctx.fill(); ctx.strokeStyle = DKC.line; ctx.lineWidth = 1.5; ctx.stroke();
+  const ih = H - 170;
+  dkImgCover(ctx, img(top), X+14, Y+14, LW-28, ih, 12, top.name);
+  dkRR(ctx, X+30, Y+30, 74, 44, 22); ctx.fillStyle = DKC.navy; ctx.fill();
+  dkF(ctx, 800, 24); ctx.fillStyle = DKC.goldL; ctx.fillText('#1', X+48, Y+61);
+  dkF(ctx, 700, 34); ctx.fillStyle = DKC.ink; ctx.fillText(dkFit(ctx, shortProductName(top.name), LW-60), X+30, Y+ih+66);
+  dkF(ctx, 800, 30); ctx.fillText(`Rp${formatCompactRp(top.gmvIni)}`, X+30, Y+ih+114);
+  dkF(ctx, 500, 22); ctx.fillStyle = DKC.muted; const t1 = `${fmtInt(top.pcsIni)} ${unit}`; ctx.fillText(t1, X+30, Y+ih+148);
+  const g1 = grT(top); if(g1){ dkF(ctx, 800, 22); ctx.fillStyle = g1.c; ctx.fillText(g1.t, X+30 + ctx.measureText(t1).width + 40, Y+ih+148); }
+  // kanan: #2–#10 grid 3×3
+  const RX = X + LW + gap, RW = W - LW - gap, cols = 3, rows = 3;
+  const tw = (RW - (cols-1)*16)/cols, th = (H - (rows-1)*16)/rows;
+  c.top.slice(1, 10).forEach((p, i)=>{
+    const tx = RX + (i%cols)*(tw+16), ty = Y + Math.floor(i/cols)*(th+16);
+    dkRR(ctx, tx, ty, tw, th, 12); ctx.fillStyle = DKC.card; ctx.fill(); ctx.strokeStyle = DKC.line; ctx.lineWidth = 1.2; ctx.stroke();
+    const ph = th - 78;
+    dkImgCover(ctx, img(p), tx+8, ty+8, tw-16, ph, 8, p.name);
+    dkRR(ctx, tx+14, ty+14, 46, 30, 15); ctx.fillStyle = DKC.navy; ctx.fill();
+    dkF(ctx, 800, 17); ctx.fillStyle = DKC.goldL; ctx.fillText(`#${i+2}`, tx+24, ty+35);
+    dkF(ctx, 700, 19); ctx.fillStyle = DKC.ink; ctx.fillText(dkFit(ctx, shortProductName(p.name), tw-24), tx+12, ty+ph+36);
+    dkF(ctx, 600, 17); ctx.fillStyle = DKC.muted; const tv = `Rp${formatCompactRp(p.gmvIni)} · ${fmtInt(p.pcsIni)} ${unit}`; ctx.fillText(dkFit(ctx, tv, tw-110), tx+12, ty+ph+62);
+    const g = grT(p); if(g){ dkF(ctx, 800, 17); ctx.fillStyle = g.c; ctx.textAlign = 'right'; ctx.fillText(g.t, tx+tw-12, ty+ph+62); ctx.textAlign = 'left'; }
+  });
+}
 
 // init
 loadUserMap().then(()=> render());
