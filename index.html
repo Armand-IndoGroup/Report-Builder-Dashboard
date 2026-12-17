@@ -1075,6 +1075,60 @@ html.dark .hs-t th, .hs-t td{text-align:left;}
 .hs-empty{padding:18px; text-align:center; color:var(--muted); font-size:13.5px;}
 .pcard2 .hl{font-size:11.5px; font-weight:700; color:#8C6B14; margin-top:6px; border-top:1px dashed var(--border); padding-top:5px;}
 html.dark .pcard2 .hl{color:#FBD784;}
+/* ---- halaman bertab ---- */
+html[data-page="ringkasan"] [data-pg]:not([data-pg="ringkasan"]),
+html[data-page="toko"] [data-pg]:not([data-pg="toko"]),
+html[data-page="produk"] [data-pg]:not([data-pg="produk"]),
+html[data-page="host"] [data-pg]:not([data-pg="host"]),
+html[data-page="kelola"] [data-pg]:not([data-pg="kelola"]){display:none !important;}
+html[data-page="kelola"] #fbar .pgtabs button.on{border-bottom-color:transparent;}
+.pgtabs{flex-basis:100%; display:flex; gap:2px; margin:6px -4px -8px; border-top:1px solid var(--border); padding-top:2px;}
+.pgtabs button{background:none; border:0; border-bottom:3px solid transparent; padding:9px 16px 8px; font:inherit; font-size:14px; font-weight:600; color:var(--muted); cursor:pointer;}
+.pgtabs button:hover{color:var(--ink);}
+.pgtabs button.on{color:var(--ink); border-bottom-color:#E3C46A;}
+.kelola-btn .k-view{display:none;} html.role-view .kelola-btn .k-team{display:none;} html.role-view .kelola-btn .k-view{display:inline;}
+.side-kv{display:none;} html.role-view .side-kt{display:none;} html.role-view .side-kv{display:inline;}
+.fb-per{cursor:pointer;}
+.ui-go{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:14px 0; padding:12px 16px; border-radius:14px; background:#0B1D26; color:#F3E3BC; font-weight:600;}
+.ui-go[hidden]{display:none;}
+.nav a.on, .mnav a.on{color:var(--gold);}
+.fb-more{display:none;}
+#brandCards{display:none;}
+/* ---- tablet & HP ---- */
+@media (max-width:1180px){ .pgtabs{display:none;} }
+@media (max-width:760px){
+  .fb-more{display:inline-flex; align-items:center; border:1px solid var(--border); background:var(--card-solid); color:var(--ink); border-radius:999px; padding:7px 14px; font:inherit; font-size:13px; font-weight:700;}
+  #fbar:not(.open) > .fb-grp:not(:first-child), #fbar:not(.open) > .fb-dd, #fbar:not(.open) > .fb-reset,
+  #fbar:not(.open) > .fb-shops, #fbar:not(.open) > .fb-act{display:none !important;}
+  #fbar > .fb-per{flex-basis:100%; font-size:12px;}
+  #fbar.open > .fb-act{display:flex; flex-wrap:wrap; gap:6px;}
+  #tableWrap, #tableCard .legend{display:none;}
+  #brandCards{display:block;}
+  .bc-chips{display:flex; gap:6px; overflow-x:auto; margin:4px 0 10px; padding-bottom:2px;}
+  .bc-chips button{flex:none; border:1px solid var(--border); background:var(--card-solid); color:var(--ink); border-radius:999px; padding:5px 12px; font:inherit; font-size:12.5px; font-weight:700;}
+  .bc-chips button[aria-pressed="true"]{background:#0B1D26; color:#FBD784; border-color:#0B1D26;}
+  .bc-list{display:grid; gap:8px;}
+  .bc{background:var(--card-solid); border:1px solid var(--border); border-left:4px solid #93A0A6; border-radius:0; padding:10px 12px; min-width:0;}
+  .bc.up{border-left-color:var(--success);} .bc.down{border-left-color:var(--danger);}
+  .bc-t{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .bc-t b{font-size:15px; color:var(--ink); min-width:0; overflow-wrap:anywhere;}
+  .bc-g{font-size:12.5px; font-weight:800; white-space:nowrap;}
+  .bc.up .bc-g{color:var(--success);} .bc.down .bc-g{color:var(--danger);}
+  .bc-p{font-size:12px; color:var(--muted);} .bc-p.sh{color:#E2552F;}
+  .bc-v{font-size:21px; font-weight:800; color:var(--ink); margin:2px 0 6px; font-variant-numeric:tabular-nums;}
+  .bc-v small{display:block; font-size:11.5px; font-weight:500; color:var(--muted);}
+  .bc-o{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; border-top:1px dashed var(--border); padding-top:6px;}
+  .bc-o span{display:block; font-size:11px; color:var(--muted);} .bc-o b{font-size:13px; color:var(--ink); overflow-wrap:anywhere;}
+  /* tabel host jadi baris bertumpuk */
+  .hs-t{min-width:0;} .hs-t thead{display:none;}
+  .hs-t tr.hs-r{display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--border); padding:6px 0;}
+  .hs-t tr.hs-r td{border:0; padding:3px 6px;}
+  .hs-t tr.hs-r td:first-child{grid-column:1 / -1; font-size:15px;}
+  .hs-t tr.hs-r td:nth-child(2)::before{content:'Sesi '; color:var(--muted); font-size:11.5px;}
+  .hs-t tr.hs-r td:nth-child(3)::before{content:'Jam '; color:var(--muted); font-size:11.5px;}
+  .hs-t tr.hs-r td:nth-child(4), .hs-t tr.hs-r td:nth-child(5){grid-column:1 / -1; font-size:12.5px;}
+  .hs-x td{display:block;} .hs-x span{display:block; margin:2px 0;}
+}
 
 </style>
 </head>
@@ -1108,14 +1162,11 @@ html.dark .pcard2 .hl{color:#FBD784;}
   <div>
     <div class="nav-t">Menu</div>
     <ul class="nav">
-      <li><a href="#upload" data-nav="upload"><svg aria-hidden="true"><use href="#i-up"/></svg>Upload &amp; label</a></li>
-      <li><a href="#database" data-nav="database"><svg aria-hidden="true"><use href="#i-db"/></svg>Data tersimpan</a></li>
-      <li><a href="#ringkasan" data-nav="ringkasan"><svg aria-hidden="true"><use href="#i-sum"/></svg>Ringkasan KPI</a></li>
-      <li><a href="#review" data-nav="review"><svg aria-hidden="true"><use href="#i-spark"/></svg>Review performa</a></li>
-      <li><a href="#tabel" data-nav="tabel"><svg aria-hidden="true"><use href="#i-tbl"/></svg>Tabel brand</a></li>
-      <li><a href="#top10" data-nav="top10"><svg aria-hidden="true"><use href="#i-top"/></svg>Top 10 produk</a></li>
-      <li><a href="#grafik" data-nav="grafik"><svg aria-hidden="true"><use href="#i-chart"/></svg>Grafik</a></li>
-      <li><a href="#host" data-nav="host"><svg aria-hidden="true"><use href="#i-db"/></svg>Host &amp; jadwal</a></li>
+      <li><a href="#" data-page="ringkasan"><svg aria-hidden="true"><use href="#i-sum"/></svg>Ringkasan</a></li>
+      <li><a href="#" data-page="toko"><svg aria-hidden="true"><use href="#i-tbl"/></svg>Per toko</a></li>
+      <li><a href="#" data-page="produk"><svg aria-hidden="true"><use href="#i-top"/></svg>Top 10 produk</a></li>
+      <li><a href="#" data-page="host"><svg aria-hidden="true"><use href="#i-chart"/></svg>Host &amp; jadwal</a></li>
+      <li><a href="#" data-page="kelola"><svg aria-hidden="true"><use href="#i-db"/></svg><span class="side-kt">Kelola data</span><span class="side-kv">Pilih periode</span></a></li>
     </ul>
   </div>
   <div class="side-foot">
@@ -1127,12 +1178,10 @@ html.dark .pcard2 .hl{color:#FBD784;}
 </aside>
 
 <nav class="mnav" aria-label="Menu">
-  <a href="#upload" data-nav="upload"><svg aria-hidden="true"><use href="#i-up"/></svg>Upload</a>
-  <a href="#database" data-nav="database"><svg aria-hidden="true"><use href="#i-db"/></svg>Data</a>
-  <a href="#ringkasan" data-nav="ringkasan"><svg aria-hidden="true"><use href="#i-sum"/></svg>KPI</a>
-  <a href="#tabel" data-nav="tabel"><svg aria-hidden="true"><use href="#i-tbl"/></svg>Tabel</a>
-  <a href="#top10" data-nav="top10"><svg aria-hidden="true"><use href="#i-top"/></svg>Top 10</a>
-  <a href="#grafik" data-nav="grafik"><svg aria-hidden="true"><use href="#i-chart"/></svg>Grafik</a>
+  <a href="#" data-page="ringkasan"><svg aria-hidden="true"><use href="#i-sum"/></svg>Ringkasan</a>
+  <a href="#" data-page="toko"><svg aria-hidden="true"><use href="#i-tbl"/></svg>Toko</a>
+  <a href="#" data-page="produk"><svg aria-hidden="true"><use href="#i-top"/></svg>Produk</a>
+  <a href="#" data-page="host"><svg aria-hidden="true"><use href="#i-chart"/></svg>Host</a>
 </nav>
 
 <div class="wrap">
@@ -1275,7 +1324,7 @@ html.dark .pcard2 .hl{color:#FBD784;}
     <div class="sec-left">
       <div class="sec-num" aria-hidden="true">03</div>
       <div class="sec-text">
-        <div class="sec-eyebrow">Produk terlaris TikTok</div>
+        <div class="sec-eyebrow">Motif terlaris TikTok &amp; Shopee</div>
         <h2 class="sec-title">Top 10 produk per toko</h2>
       </div>
     </div>
@@ -1283,7 +1332,10 @@ html.dark .pcard2 .hl{color:#FBD784;}
 
   <div class="card" id="productsCard">
     <div class="toolbar" style="margin-top:0; margin-bottom:6px;">
-      <span class="note" id="productsTitle" style="margin:0;"></span>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div class="seg" id="tpPlat" role="group" aria-label="Platform Top 10"><button type="button" data-tp="TikTok" aria-pressed="true">TikTok</button><button type="button" data-tp="Shopee" aria-pressed="false">Shopee</button></div>
+        <span class="note" id="productsTitle" style="margin:0;"></span>
+      </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <div class="dl-menu">
           <button class="btn primary dl-toggle" aria-haspopup="true" aria-expanded="false">⬇ Download</button>
@@ -1291,7 +1343,7 @@ html.dark .pcard2 .hl{color:#FBD784;}
         </div>
       </div>
     </div>
-    <div class="note" style="margin:0 0 14px;">Hanya produk dengan GMV &gt; 0 · <span class="lbl-vs">Ini vs Lalu</span> dicocokkan lewat ID Produk</div>
+    <div class="note" style="margin:0 0 14px;">Hanya produk dengan GMV &gt; 0 · <span class="lbl-vs">Ini vs Lalu</span> dicocokkan lewat ID Produk (Shopee Video: lewat nama produk) · Shopee memakai penjualan <b>Pesanan Siap Dikirim</b></div>
     <div id="productsWrap"></div>
   </div>
   </section>
@@ -1415,7 +1467,7 @@ function addCustomShop(name){
 }
 
 // Shopee userId -> toko (bawaan + yang pernah dipilih manual)
-let userMap = {'1085789636':'Menteri','1085799742':'Oliver','1089167707':'Indonesia'};
+let userMap = {'1085789636':'Menteri','1085799742':'Oliver','1089167707':'Indonesia','1491382395':'Kenangan Fashion','1491378723':'Batik 77'};
 async function loadUserMap(){
   const saved = lsGet(LS_USERMAP, {});
   if(saved && typeof saved==='object') userMap = {...userMap, ...saved};
@@ -1778,6 +1830,43 @@ let uploaded = []; // list of {id, fileName, platform, channel/channels, shop, p
 let idCounter = 0;
 let activeTab = 'live';
 
+let spOrphans = [];   // file produk Shopee yang belum ketemu file ringkasannya
+async function parseShopeeProductXLSX(file){
+  const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
+  const ws = wb.Sheets['Product List'] || wb.Sheets[wb.SheetNames[0]];
+  if(!ws) return null;
+  const grid = XLSX.utils.sheet_to_json(ws, {header:1, raw:false, defval:null});
+  const h = (grid[0]||[]).map(x=> String(x||'').trim());
+  const ci = (n)=> h.indexOf(n);
+  if(ci('User Id')<0 || ci('Produk')<0 || ci('Periode Data')<0) return null;
+  const fn = file.name.toLowerCase();
+  const channel = /video/.test(fn) ? 'video' : /live/.test(fn) ? 'live' : (ci('Klik Produk')>-1 ? 'live' : 'video');
+  const gCol = ci('Penjualan(Pesanan Siap Dikirim)'), qCol = channel==='live' ? ci('Produk Terjual(Pesanan Siap Dikirim)') : ci('Pesanan(Pesanan Siap Dikirim)');
+  const idCol = ci('Produk ID');
+  let userId = '', periodStart = '0000-00-00', periodLabel = '';
+  const products = [];
+  for(let i=1;i<grid.length;i++){
+    const r = grid[i]; if(!r || !r[ci('Produk')]) continue;
+    if(!userId) userId = String(r[ci('User Id')]||'').replace(/\.0+$/,'').trim();
+    if(periodStart==='0000-00-00'){ periodLabel = String(r[ci('Periode Data')]||''); periodStart = parseDateID(periodLabel); }
+    const gmv = parseRp(r[gCol]); if(!(gmv>0)) continue;
+    const name = String(r[ci('Produk')]).replace(/\s+/g,' ').trim();
+    const id = idCol>-1 && r[idCol] ? String(r[idCol]).replace(/\.0+$/,'').trim() : '';
+    const pr = {id, key: id || name, name, live:{gmv:0, produk:0}, video:{gmv:0, produk:0}};
+    pr[channel] = {gmv, produk: parseNum(r[qCol])};
+    products.push(pr);
+  }
+  return {kind:'sprod', fileName:file.name, userId, channel, periodStart, periodLabel, products};
+}
+function spAttach(){
+  const left = [];
+  spOrphans.forEach(sp=>{
+    const f = uploaded.find(x=> x.platform==='Shopee' && String(x.userId)===sp.userId && x.channel===sp.channel && x.periodStart===sp.periodStart);
+    if(f){ f.products = sp.products; f.prodFile = sp.fileName; if(f.fromDb) f.fromDb = false; }
+    else left.push(sp);
+  });
+  spOrphans = left;
+}
 async function handleFiles(fileList){
   for(const file of fileList){
     try{
@@ -1787,9 +1876,12 @@ async function handleFiles(fileList){
       } else if(file.name.toLowerCase().endsWith('.xlsx')){
         const parsed = await parseTikTokXLSX(file);
         if(parsed){ parsed.id = idCounter++; uploaded.push(parsed); }
+        else { const sp = await parseShopeeProductXLSX(file); if(sp) spOrphans.push(sp); }
       }
     }catch(e){ console.error('Gagal parse', file.name, e); }
   }
+  spAttach();
+  if(spOrphans.length) showToast(`${spOrphans.length} file produk Shopee belum ada file ringkasannya (toko & minggu yang sama). Upload file ringkasan Shopee-nya juga.`);
   render();
 }
 
@@ -1920,11 +2012,13 @@ const EXTRA_LABEL = {live:null, video:'Jumlah Video'};
 // ============================================================
 const TOP_PRODUCTS_N = 10;
 
-function buildTopProducts(channelKey){
+function buildTopProducts(channelKey, plat){
+  plat = plat || 'TikTok';
   // pasangan Ini/Lalu per toko memakai aturan yang sama dengan buildChannelRows
   const groups = {};
   for(const f of uploaded){
-    if(f.platform!=='TikTok') continue;
+    if(f.platform!==plat) continue;
+    if(plat==='Shopee' && (f.channel!==channelKey || !(f.products||[]).length)) continue;
     const key = f.shop || f.fileName;
     (groups[key] = groups[key] || []).push(f);
   }
@@ -1938,14 +2032,15 @@ function buildTopProducts(channelKey){
     const has2 = !!lalu;
 
     const laluMap = new Map();
-    if(lalu) (lalu.products||[]).forEach(p=> laluMap.set(p.id, p));
+    const pk = (p)=> plat==='Shopee' ? (p.key || p.id || p.name) : p.id;
+    if(lalu) (lalu.products||[]).forEach(p=> laluMap.set(pk(p), p));
 
     const withGmv = (ini.products||[])
       .filter(p=> p[channelKey].gmv>0)
       .sort((a,b)=> b[channelKey].gmv - a[channelKey].gmv);
 
     const top = withGmv.slice(0, TOP_PRODUCTS_N).map(p=>{
-      const lp = laluMap.get(p.id);
+      const lp = laluMap.get(pk(p));
       return {
         id:p.id, name:p.name,
         gmvIni:p[channelKey].gmv, pcsIni:p[channelKey].produk,
@@ -1957,7 +2052,8 @@ function buildTopProducts(channelKey){
     cards.push({
       shop: ini.shop || 'Belum diketahui',
       top, productCount: withGmv.length,
-      shopGmv: ini.channels[channelKey].gmv,
+      platform: plat, unit: plat==='Shopee' && channelKey==='video' ? 'pesanan' : 'pcs',
+      shopGmv: plat==='Shopee' ? (ini.gmv||0) : ini.channels[channelKey].gmv,
       has2,
       periodIni: cleanPeriod(ini.periodLabel),
       periodLalu: lalu ? cleanPeriod(lalu.periodLabel) : '',
@@ -1976,7 +2072,7 @@ function renderProductCard(c, label, idx){
 
   const head = `
     <div class="pcard-head">
-      <div class="pcard-shop"><span class="platform-label tiktok">TikTok</span>${escapeHtml(c.shop)}</div>
+      <div class="pcard-shop"><span class="platform-label ${c.platform==='Shopee'?'shopee':'tiktok'}">${c.platform||'TikTok'}</span>${escapeHtml(c.shop)}</div>
       <div style="display:flex; align-items:center; gap:10px;">
       </div>
     </div>${c.top.length && share!==null ? `
@@ -1999,9 +2095,9 @@ function renderProductCard(c, label, idx){
       <li class="prow">
         <span class="prank">${i+1}</span>
         <div>
-          <div class="pname" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+          <div class="pname" title="${escapeHtml(p.name)}">${escapeHtml(shortProductName(p.name))}</div>
           <div class="pbar"><i style="width:${pct.toFixed(1)}%"></i></div>
-          <div class="pmeta"><span>${fmtInt(p.pcsIni)} pcs</span>${laluHtml}</div>
+          <div class="pmeta"><span>${fmtInt(p.pcsIni)} ${c.unit||'pcs'}</span>${laluHtml}</div>
         </div>
         <div class="pgmv">${rp(p.gmvIni)}</div>
       </li>`;
@@ -2018,13 +2114,16 @@ function renderTopProducts(){
   const title = document.getElementById('productsTitle');
   if(!wrap || !title) return;
   const label = activeTab==='video' ? 'Video' : 'Live';
-  title.innerHTML = `Top ${TOP_PRODUCTS_N} produk <b>TikTok</b> per toko — GMV <b>${label}</b>`;
+  title.innerHTML = `Top ${TOP_PRODUCTS_N} motif <b>${tpPlat}</b> per toko — GMV <b>${label}</b>`;
+  document.querySelectorAll('#tpPlat [data-tp]').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.tp===tpPlat)));
 
-  const cards = buildTopProducts(activeTab);
-  productCardsCache = {cards, label};
+  const cards = buildTopProducts(activeTab, tpPlat);
+  productCardsCache = {cards, label, plat: tpPlat};
   renderProductsMenu();
   if(cards.length===0){
-    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">🛍️</div>Upload file product list TikTok (.xlsx) untuk melihat produk dengan GMV tertinggi per toko.</div>`;
+    wrap.innerHTML = tpPlat==='Shopee'
+      ? `<div class="empty-state"><div class="empty-icon">🛍️</div>Belum ada data produk Shopee ${label}. Upload file <b>product list Shopee ${label}</b> (.xlsx) bersama file ringkasan Shopee-nya.</div>`
+      : `<div class="empty-state"><div class="empty-icon">🛍️</div>Upload file product list TikTok (.xlsx) untuk melihat produk dengan GMV tertinggi per toko.</div>`;
     return;
   }
   wrap.innerHTML = `<div class="pgrid">${cards.map((c,i)=> renderProductCard(c, label, i)).join('')}</div>`;
@@ -2036,14 +2135,26 @@ function renderTopProducts(){
 // Digambar langsung ke canvas (bukan screenshot HTML) supaya tajam dan
 // tampilannya tidak bergantung pada CSS halaman.
 // ============================================================
-let productCardsCache = {cards:[], label:'Live'};
+let productCardsCache = {cards:[], label:'Live', plat:'TikTok'};
+let tpPlat = 'TikTok';
 
 // Nama produk dipersingkat: awalan sebelum kata "Motif" dibuang (jika ada)
+// Nama motif disingkat: mulai kata "Motif", berhenti sebelum kata jenis produk (Kemeja, Dress, …).
+// Bila nama asli mengandung "Couple", ditulis "Couple · Motif …".
+const MOTIF_STOP = /^(kemeja|hem|dress|blouse|blus|outer|outerwear|tunik|tunic|gamis|celana|rok|kaos|atasan|kebaya|jaket|vest|rompi|set|setelan|sarimbit|couple|batik|pria|wanita|cowok|cewek|anak|lengan|slimfit|slim|regular|kain|selendang|syal|scarf|masker|kemko|kemeja-batik|modern|premium|original|termurah|terbaru|katun|sutra|furing|lapis|-|\||\/|,|\()/i;
 function shortProductName(name){
-  const s = String(name||'').trim();
+  const s = String(name||'').replace(/\s+/g,' ').trim();
+  const couple = /\bcouple\b/i.test(s);
   const m = s.search(/\bMotif\b/i);
-  const out = m>0 ? s.slice(m).trim() : s;
-  return /\bcouple\b/i.test(s) && !/\bcouple\b/i.test(out) ? 'Couple · ' + out : out;
+  if(m<0) return s;
+  const words = s.slice(m).split(' ');
+  const out = [words[0]];
+  for(let i=1; i<words.length && out.length<5; i++){
+    if(MOTIF_STOP.test(words[i])) break;
+    out.push(words[i].replace(/[,|\/]+$/,''));
+  }
+  const motif = out.length>1 ? out.join(' ') : words.slice(0, 2).join(' ');
+  return couple ? 'Couple · ' + motif : motif;
 }
 
 function drawProductsToCanvas(cards, label){
@@ -2059,7 +2170,7 @@ function drawProductsToCanvas(cards, label){
     {k:'rank',  t:'Rank',                  w:64,  a:'center'},
     {k:'name',  t:'Nama Produk / Motif',   w:430, a:'left'},
     {k:'id',    t:'No ID Produk',          w:190, a:'center'},
-    {k:'pcs',   t:'Terjual (pcs)',         w:110, a:'center'},
+    {k:'pcs',   t: cards.some(c=> c.unit==='pesanan') ? 'Pesanan' : 'Terjual (pcs)', w:110, a:'center'},
     {k:'ini',   t:relabel('GMV Ini (Rp)'),  w:140, a:'right'},
     {k:'lalu',  t:relabel('GMV Lalu (Rp)'), w:140, a:'right'},
     {k:'gr',    t:'Growth GMV',            w:120, a:'center'},
@@ -2188,9 +2299,10 @@ function drawProductsToCanvas(cards, label){
 // ============================================================
 // EXPORT EXCEL / CSV — Top 10 produk TikTok (semua toko digabung)
 // ============================================================
+function tpAllCards(){ return withFilter(()=> ['TikTok','Shopee'].flatMap(pl=> buildTopProducts(activeTab, pl))); }
 function buildProductsAOA(){
-  const {cards, label} = productCardsCache;
-  const header = ['Toko','Periode Ini','Periode Lalu','Rank','Nama Produk','No ID Produk','Terjual (pcs)',`GMV ${label} Ini (Rp)`,`GMV ${label} Lalu (Rp)`,'Growth GMV (%)'];
+  const {label} = productCardsCache, cards = tpAllCards();
+  const header = ['Platform','Toko','Periode Ini','Periode Lalu','Rank','Nama Motif','No ID Produk','Terjual / Pesanan',`GMV ${label} Ini (Rp)`,`GMV ${label} Lalu (Rp)`,'Growth GMV (%)','Nama Produk Lengkap'];
   const aoa = [header.map(relabel)];
   cards.forEach(c=>{
     c.top.forEach((p,i)=>{
@@ -2200,7 +2312,7 @@ function buildProductsAOA(){
         if(p.gmvLalu>0){ const g = growth(p.gmvIni, p.gmvLalu); gr = (g===null||!isFinite(g)) ? '' : Math.round(g*100)/100; }
         else gr = 'Baru';
       }
-      aoa.push([c.shop, c.periodIni, c.periodLalu, i+1, p.name, String(p.id||''), p.pcsIni, p.gmvIni, lalu, gr]);
+      aoa.push([c.platform, c.shop, c.periodIni, c.periodLalu, i+1, shortProductName(p.name), String(p.id||''), p.pcsIni, p.gmvIni, lalu, gr, p.name]);
     });
   });
   return aoa;
@@ -2208,16 +2320,16 @@ function buildProductsAOA(){
 
 function downloadProductsCSV(){
   const aoa = buildProductsAOA();
-  if(aoa.length<=1){ alert('Belum ada data produk TikTok untuk didownload.'); return; }
+  if(aoa.length<=1){ alert('Belum ada data produk untuk didownload.'); return; }
   const esc = (v)=>{
     const s = String(v===undefined||v===null?'':v);
     return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
   };
   // No ID Produk (19 digit) ditulis ="..." supaya Excel tidak mengubahnya jadi 1,7E+18
-  const idCol = 5;
+  const idCol = 6;
   const csv = aoa.map((row,ri)=> row.map((v,ci)=> (ri>0 && ci===idCol && v) ? `="${v}"` : esc(v)).join(',')).join('\r\n');
   const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
-  triggerBlobDownload(blob, `top-produk-tiktok-${productCardsCache.label.toLowerCase()}-${new Date().toISOString().slice(0,10)}.csv`);
+  triggerBlobDownload(blob, `top-motif-tiktok-shopee-${productCardsCache.label.toLowerCase()}-${new Date().toISOString().slice(0,10)}.csv`);
 }
 
 // Satu file Excel: sheet "Ringkasan" + satu sheet per toko, sudah berformat
@@ -2311,11 +2423,11 @@ function buildProductsSummarySheet(cards, label){
 
 function buildProductsShopSheet(c, label){
   const ws = {};
-  const header = ['Rank', 'Nama Produk / Motif', 'No ID Produk', 'Terjual (pcs)',
+  const header = ['Rank', 'Nama Motif', 'No ID Produk', c.unit==='pesanan' ? 'Pesanan' : 'Terjual (pcs)',
                   `GMV ${label} Ini (Rp)`, `GMV ${label} Lalu (Rp)`, 'Growth GMV'].map(relabel);
   const W = header.length;
   xlPut(ws, 0, 0, c.shop, XL.title);
-  xlPut(ws, 1, 0, `Top ${TOP_PRODUCTS_N} Produk TikTok · GMV ${label} · ${L().cur}: ${c.periodIni || '—'} · ${L().prev}: ${c.has2 ? c.periodLalu : 'belum ada file'}`, XL.sub);
+  xlPut(ws, 1, 0, `Top ${TOP_PRODUCTS_N} Motif ${c.platform||'TikTok'} · GMV ${label} · ${L().cur}: ${c.periodIni || '—'} · ${L().prev}: ${c.has2 ? c.periodLalu : 'belum ada file'}`, XL.sub);
   header.forEach((h,ci)=> xlPut(ws, 3, ci, h, XL.head));
   let r = 4;
   if(!c.top.length){
@@ -2360,14 +2472,18 @@ function buildProductsShopSheet(c, label){
 }
 
 function downloadProductsXLSX(){
-  const {cards, label} = productCardsCache;
-  if(!cards.length){ alert('Belum ada data produk TikTok untuk didownload.'); return; }
+  const {label} = productCardsCache;
+  const groups = withFilter(()=> ['TikTok','Shopee'].map(pl=> ({pl, cards: buildTopProducts(activeTab, pl)}))).filter(g=> g.cards.length);
+  if(!groups.length){ alert('Belum ada data produk untuk didownload.'); return; }
   const wb = XLSX.utils.book_new();
   const used = new Set();
-  XLSX.utils.book_append_sheet(wb, buildProductsSummarySheet(cards, label), xlSheetName('Ringkasan', used));
-  cards.forEach(c=> XLSX.utils.book_append_sheet(wb, buildProductsShopSheet(c, label), xlSheetName(c.shop, used)));
-  XLSX.writeFile(wb, `top-produk-tiktok-${label.toLowerCase()}-${new Date().toISOString().slice(0,10)}.xlsx`);
-  showToast(`Excel siap: ${cards.length} toko, 1 sheet per toko + Ringkasan`);
+  groups.forEach(({pl, cards})=>{
+    const pre = pl==='Shopee' ? 'SP ' : 'TT ';
+    XLSX.utils.book_append_sheet(wb, buildProductsSummarySheet(cards, label), xlSheetName(pre + 'Ringkasan', used));
+    cards.forEach(c=> XLSX.utils.book_append_sheet(wb, buildProductsShopSheet(c, label), xlSheetName(pre + c.shop, used)));
+  });
+  XLSX.writeFile(wb, `top-motif-tiktok-shopee-${label.toLowerCase()}-${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast(`Excel siap: ${groups.map(g=> `${g.pl} ${g.cards.length} toko`).join(' · ')}`);
 }
 
 function renderProductsMenu(){
@@ -2375,15 +2491,15 @@ function renderProductsMenu(){
   if(!menu) return;
   const {cards, label} = productCardsCache;
   if(!cards.length){
-    menu.innerHTML = `<div class="dl-group" style="text-transform:none; letter-spacing:0;">Upload file TikTok dulu</div>`;
+    menu.innerHTML = `<div class="dl-group" style="text-transform:none; letter-spacing:0;">Belum ada data produk ${productCardsCache.plat||'TikTok'}</div>`;
     return;
   }
   menu.innerHTML = `
-    <button class="dl-item" role="menuitem" data-action="prod-xlsx">Excel <small>1 sheet per toko</small></button>
-    <button class="dl-item" role="menuitem" data-action="prod-csv">CSV <small>semua toko digabung</small></button>
+    <button class="dl-item" role="menuitem" data-action="prod-xlsx">Excel <small>TikTok + Shopee · 1 sheet per toko</small></button>
+    <button class="dl-item" role="menuitem" data-action="prod-csv">CSV <small>TikTok + Shopee digabung</small></button>
     <div class="dl-sep"></div>
-    <button class="dl-item" role="menuitem" data-action="prod-png-all">PNG HD semua toko <small>1 gambar</small></button>
-    <div class="dl-group">PNG HD per toko · ${label}</div>
+    <button class="dl-item" role="menuitem" data-action="prod-png-all">PNG HD semua toko <small>${productCardsCache.plat||'TikTok'} · 1 gambar</small></button>
+    <div class="dl-group">PNG HD per toko · ${productCardsCache.plat||'TikTok'} ${label}</div>
     ${cards.map((c,i)=> `<button class="dl-item" role="menuitem" data-action="prod-png" data-idx="${i}">${escapeHtml(c.shop)} <small>PNG</small></button>`).join('')}`;
 }
 
@@ -2405,15 +2521,16 @@ async function ensureSerifFont(){
 async function downloadProductsPNG(idx){
   await ensureSerifFont();
   const {cards, label} = productCardsCache;
-  if(!cards.length){ alert('Belum ada data produk TikTok untuk didownload.'); return; }
+  if(!cards.length){ alert('Belum ada data produk untuk didownload.'); return; }
   const single = Number.isInteger(idx);
+  const plat = String(productCardsCache.plat||'TikTok').toLowerCase();
   const chosen = single ? [cards[idx]] : cards;
   if(single && !cards[idx]) return;
   const canvas = drawProductsToCanvas(chosen, label);
   const date = new Date().toISOString().slice(0,10);
   const name = single
-    ? `top-produk-tiktok-${safeFileName(cards[idx].shop)}-${label.toLowerCase()}-${date}.png`
-    : `top-produk-tiktok-semua-${label.toLowerCase()}-${date}.png`;
+    ? `top-motif-${plat}-${safeFileName(cards[idx].shop)}-${label.toLowerCase()}-${date}.png`
+    : `top-motif-${plat}-semua-${label.toLowerCase()}-${date}.png`;
   canvas.toBlob(blob=>{ if(blob) triggerBlobDownload(blob, name); }, 'image/png');
 }
 
@@ -2771,7 +2888,7 @@ function renderChips(){
     const badgeClass = f.platform==='Shopee' ? 'shopee':'tiktok';
     const badgeLetter = f.platform==='Shopee' ? 'S':'T';
     const tagText = f.platform==='Shopee'
-      ? `Shopee · ${f.channel==='live'?'Live':'Video'}`
+      ? `Shopee · ${f.channel==='live'?'Live':'Video'}${f.products && f.products.length ? ` · ${f.products.length} produk` : ''}`
       : `TikTok · Live+Video internal`;
 
     // Selalu dropdown: toko yang salah terdeteksi bisa langsung diganti
@@ -3929,6 +4046,7 @@ function fileToRecord(f){
   if(f.platform==='Shopee'){
     base.data = {gmv:f.gmv, produk:f.produk, pesanan:f.pesanan, klik:f.klik, impresi:f.impresi, ctr:f.ctr, cvr:f.cvr,
                  penonton:f.penonton, durasiTonton:f.durasiTonton, extra:f.extra};
+    if(f.products && f.products.length) base.products = f.products.map(pr=> [pr.id||'', pr.name, pr[f.channel].gmv, pr[f.channel].produk]);
   } else {
     base.data = {channels: f.channels};
     base.products = (f.products||[]).map(pr=> [pr.id, pr.name, pr.live.gmv, pr.live.produk, pr.video.gmv, pr.video.produk]);
@@ -3940,7 +4058,8 @@ function recordToFile(rec, products){
     periodStart: rec.periodStart, periodLabel: rec.periodLabel || rec.periodStart, fromDb:true, dbKey: rec.key};
   const d = rec.data || {};
   if(rec.platform==='Shopee'){
-    return Object.assign(common, {channel: rec.channel, userId: rec.userId, shopKey:'shopee:'+rec.userId,
+    const sprods = (products||[]).map(a=>{ const o = {id:String(a[0]||''), name:String(a[1]), live:{gmv:0, produk:0}, video:{gmv:0, produk:0}}; o.key = o.id || o.name; o[rec.channel] = {gmv:+a[2]||0, produk:+a[3]||0}; return o; });
+    return Object.assign(common, {channel: rec.channel, userId: rec.userId, shopKey:'shopee:'+rec.userId, products: sprods,
       gmv:+d.gmv||0, produk:+d.produk||0, pesanan:+d.pesanan||0, klik:+d.klik||0, impresi:+d.impresi||0, ctr:+d.ctr||0, cvr:+d.cvr||0,
       penonton: d.penonton==null ? null : +d.penonton, durasiTonton: d.durasiTonton || '—', extra: d.extra==null ? null : +d.extra});
   }
@@ -4252,7 +4371,7 @@ async function dbShowSelected(auto){
   if(unsaved && !confirm(`Ada ${unsaved} file yang belum disimpan ke database. Ganti tampilan dengan data tersimpan? File yang belum disimpan akan hilang dari layar.`)) return;
   db.busy = true; db.error = ''; renderDB();
   try{
-    const tKeys = recs.filter(r=> r.platform==='TikTok').map(r=> r.key);
+    const tKeys = recs.map(r=> r.key);   // produk TikTok + produk Shopee
     const prods = tKeys.length ? (await dbCall('products', {keys: tKeys})).products || {} : {};
     if(seq!==dbShowSeq) return;   // sudah ada pilihan yang lebih baru
     uploaded = recs.map(r=> recordToFile(r, prods[r.key]));
@@ -4895,7 +5014,7 @@ function pcFmtImp(v){
   if(v>=1e3) return Math.round(v/1e3).toLocaleString('id-ID') + ' rb';
   return String(Math.round(v));
 }
-let pcMetric = 'gmv';
+let pcMetric = 'cards';
 const PC_LIGHT = {bg:'#FFFFFF', ink:'#0B1D26', muted:'#5B6B73', faint:'#93A0A6', track:'#F1EDE4', bar:'#0B1D26', top:'#C9A54A',
   ticks:['#6F7F87','#A9B4B9','#CBD2D5'], up:'#2F7A55', upBg:'#E3F1E9', down:'#B0413E', downBg:'#F8E4E2', naBg:'#EEF0F1', line:'#E6E1D6', gold:'#8C6B14'};
 const PC_DARK = {bg:'#10232C', ink:'#E8EEF0', muted:'#9AACB4', faint:'#6C828C', track:'#183039', bar:'#8FB0BF', top:'#FBD784',
@@ -5099,7 +5218,7 @@ function pcGrowthSVG(W, forExport){
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FONT}" role="img" aria-label="${pcEsc(pcTitle('growth'))}" style="display:block; width:100%; height:auto; max-width:${W}px;"><rect width="${W}" height="${H}" fill="${C.bg}"/>${g}</svg>`;
 }
 function pcAny(mk, W, forExport){ return mk==='growth' ? pcGrowthSVG(W, forExport) : pcSVG(mk, W, forExport); }
-const PC_TABS = [['gmv','GMV'],['imp','Impresi'],['ctr','CTR'],['pcs','Produk terjual'],['growth','Naik & turun'],['cards','Kartu toko']];
+const PC_TABS = [['cards','Kartu toko']];
 
 function renderCharts(){
   const wrap = document.getElementById('chartsWrap');
@@ -5115,7 +5234,7 @@ function renderCharts(){
     wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div>Belum ada data ${ch} untuk ditampilkan sebagai grafik.</div>`; return;
   }
   const W = Math.max(340, Math.min(1180, (wrap.clientWidth || 900)));
-  const chips = `<div class="pc-top"><div class="mchips" role="group" aria-label="Pilih grafik">${PC_TABS.map(([k,t])=> `<button type="button" data-pc="${k}" aria-pressed="${k===pcMetric}">${t}</button>`).join('')}</div></div>`;
+  const chips = PC_TABS.length<2 ? '' : `<div class="pc-top"><div class="mchips" role="group" aria-label="Pilih grafik">${PC_TABS.map(([k,t])=> `<button type="button" data-pc="${k}" aria-pressed="${k===pcMetric}">${t}</button>`).join('')}</div></div>`;
   let body;
   if(pcMetric==='cards'){
     const sub = `<div class="seg pc-sub" role="group" aria-label="Metrik kartu">${[['gmv','GMV'],['imp','Impresi'],['ctr','CTR'],['pcs','Produk terjual']].map(([k,t])=> `<button type="button" data-pcm="${k}" aria-pressed="${k===pcCardMetric}">${t}</button>`).join('')}</div>`;
@@ -5335,7 +5454,7 @@ function dkDrawTop(ctx, cards, label){
       else { const t = g===null ? '—' : `${g>=0?'▲':'▼'} ${rvPct(g)}`; const w = ctx.measureText(t).width+18;
         dkRR(ctx, gx-w, ym+4, w, 22, 11); ctx.fillStyle = g===null ? DKC.naBg : g>=0 ? DKC.upBg : DKC.downBg; ctx.fill();
         ctx.fillStyle = g===null ? DKC.muted : g>=0 ? DKC.up : DKC.down; ctx.fillText(t, gx-w+9, ym+20); }
-      dkF(ctx, 400, 13); ctx.fillStyle = DKC.muted; ctx.textAlign = 'right'; ctx.fillText(`${fmtInt(p.pcsIni)} pcs`, gx-130, ym+20); ctx.textAlign = 'left';
+      dkF(ctx, 400, 13); ctx.fillStyle = DKC.muted; ctx.textAlign = 'right'; ctx.fillText(`${fmtInt(p.pcsIni)} ${c.unit||'pcs'}`, gx-130, ym+20); ctx.textAlign = 'left';
     });
     if(!list.length){ dkF(ctx, 400, 18); ctx.fillStyle = DKC.muted; ctx.fillText('Belum ada produk dengan GMV.', x+24, y+130); }
   });
@@ -5447,21 +5566,23 @@ async function buildDeckSpecs(){
     S.push({kind:'img', eyebrow:`02 · Review performa ${ch}`, title: R.nProb ? `${R.nProb} toko perlu perhatian, ${R.nOk} tumbuh sehat` : 'Semua toko yang dibandingkan dalam kondisi baik',
       draw:(ctx)=>{ const src = drawReviewImage(Object.assign({}, R, {recs:[]})); dkBlit(ctx, src, 40, 208, 1840, 832, 2); }});
   }
-  S.push({kind:'divider', num:'03', title:'Performa per toko', sub:'Kartu toko · Top 10 produk'});
+  S.push({kind:'divider', num:'03', title:'Performa per toko', sub:'Kartu toko · Top 10 motif TikTok & Shopee'});
   // 03 · kartu toko: GMV, CTR, Produk terjual — penuh satu slide (tabel ringkas & grafik tidak dipakai di presentasi)
   const nmC = {gmv:'GMV', imp:'Impresi', ctr:'CTR', pcs:'Produk terjual'};
   for(const k of ['gmv','imp','ctr','pcs']){
     const cd = pcCardsData(k); if(!cd.items.length) continue;
     S.push({kind:'img', eyebrow:`03 · Kartu toko · ${nmC[k]} ${ch}`, title: pcCardsTitle(k), draw:(ctx)=> dkDrawCards(ctx, cd)});
   }
-  // 04 · Top 10 TikTok, 3 toko per slide
-  const cards = buildTopProducts(activeTab);
+  // 04 · Top 10 motif TikTok lalu Shopee, 3 toko per slide
+  for(const plat of ['TikTok','Shopee']){
+  const cards = buildTopProducts(activeTab, plat);
   for(let i=0;i<cards.length;i+=3){
     const grp = cards.slice(i, i+3);
     const best = grp.map(c=> ({c, p:c.top[0]})).filter(x=> x.p).sort((a,b)=> b.p.gmvIni-a.p.gmvIni)[0];
-    S.push({kind:'img', eyebrow:`04 · Top 10 produk TikTok ${ch}${cards.length>3 ? ` (${i/3+1}/${Math.ceil(cards.length/3)})` : ''}`,
-      title: best ? `${dkShort(shortProductName(best.p.name), 48)} jadi produk terlaris ${best.c.shop} (Rp${formatCompactRp(best.p.gmvIni)})` : `Top 10 produk ${grp.map(c=> c.shop).join(', ')}`,
+    S.push({kind:'img', eyebrow:`04 · Top 10 motif ${plat} ${ch}${cards.length>3 ? ` (${i/3+1}/${Math.ceil(cards.length/3)})` : ''}`,
+      title: best ? `${dkShort(shortProductName(best.p.name), 48)} jadi motif terlaris ${best.c.shop} ${plat} (Rp${formatCompactRp(best.p.gmvIni)})` : `Top 10 produk ${grp.map(c=> c.shop).join(', ')}`,
       draw:(ctx)=> dkDrawTop(ctx, grp, ch)});
+  }
   }
   // 05 · Host & jadwal live (hanya tab Live), tepat sebelum plan
   if(activeTab!=='video'){
@@ -6029,7 +6150,6 @@ function renderHost(){
   if(!sec || !wrap) return;
   const video = activeTab==='video';
   sec.style.display = video ? 'none' : '';
-  document.querySelectorAll('[data-nav="host"]').forEach(a=> a.parentElement.style.display = video ? 'none' : '');
   if(video) return;
   if(!uploaded.length){ wrap.innerHTML = `<div class="hs-empty">Pilih periode dulu untuk melihat sesi dan jadwal host.</div>`; return; }
   if(typeof db==='undefined' || !db.url || !db.code){ wrap.innerHTML = `<div class="hs-empty">Data host dibaca dari Google Sheet laporan host lewat database. Masuk dengan kode akses untuk melihatnya.</div>`; return; }
@@ -6092,6 +6212,109 @@ function dkDrawHost(ctx, H){
   if(lv.length){ dkF(ctx, 400, 19); ctx.fillStyle = DKC.down; const ls = dkWrap(ctx, 'Cuti/sakit: ' + hostLeaveText(lv), W, 2); ls.forEach((t, j)=> ctx.fillText(t, X, DK.BB - 10 - (ls.length-1-j)*26)); }
 }
 
+// ---------- Halaman bertab (Ringkasan · Per toko · Top 10 · Host) + Kelola data ----------
+const UI_PAGES = ['ringkasan','toko','produk','host','kelola'];
+let uiPage = (()=>{ try{ return sessionStorage.getItem('rb-page') || ''; }catch(e){ return ''; } })();
+function uiTag(){
+  const sec = (id)=>{ const el = document.getElementById(id); return el ? el.closest('section') || el : null; };
+  const set = (el, p)=>{ if(el) el.setAttribute('data-pg', p); };
+  set(sec('ringkasan'), 'ringkasan'); set(document.getElementById('review'), 'ringkasan');
+  set(sec('tabel'), 'toko'); set(sec('grafik'), 'toko');
+  set(sec('top10'), 'produk'); set(document.getElementById('hostSec'), 'host');
+  set(document.querySelector('header.top'), 'kelola');
+  set(document.querySelector('.card.lifted'), 'kelola');
+  set(document.getElementById('database'), 'kelola');
+  // tab halaman di bar filter (laptop)
+  const fb = document.getElementById('fbar');
+  if(fb && !document.getElementById('pgTabs')){
+    const t = document.createElement('div'); t.className = 'pgtabs'; t.id = 'pgTabs'; t.setAttribute('role','tablist'); t.setAttribute('aria-label','Halaman laporan');
+    t.innerHTML = [['ringkasan','Ringkasan'],['toko','Per toko'],['produk','Top 10 produk'],['host','Host &amp; jadwal']]
+      .map(([k,l])=> `<button type="button" role="tab" data-page="${k}">${l}</button>`).join('');
+    fb.appendChild(t);
+    // tombol Filter (HP) + Kelola data / Pilih periode
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'fb-more'; more.id = 'fbMore'; more.setAttribute('aria-expanded','false');
+    more.innerHTML = 'Filter ▾'; fb.querySelector('.fb-grp').after(more);
+    more.addEventListener('click', ()=>{ const o = fb.classList.toggle('open'); more.setAttribute('aria-expanded', String(o)); });
+    const act = fb.querySelector('.fb-act');
+    if(act){ const k = document.createElement('button'); k.type = 'button'; k.className = 'btn kelola-btn'; k.setAttribute('data-page','kelola');
+      k.innerHTML = '<span class="k-team">Kelola data</span><span class="k-view">Pilih periode</span>'; act.prepend(k); }
+  }
+  // kartu brand untuk HP
+  const tw = document.getElementById('tableWrap');
+  if(tw && !document.getElementById('brandCards')){ const d = document.createElement('div'); d.id = 'brandCards'; tw.after(d); }
+  document.addEventListener('click', (e)=>{
+    const b = e.target.closest('a[data-page], button[data-page]'); if(!b) return;
+    e.preventDefault(); uiGo(b.dataset.page);
+  });
+  const fp = document.getElementById('fbPer'); if(fp){ fp.title = 'Ganti periode'; fp.addEventListener('click', ()=> uiGo('kelola')); }
+}
+function uiGo(p, quiet){
+  if(!UI_PAGES.includes(p)) p = 'ringkasan';
+  if(p==='host' && activeTab==='video') p = 'ringkasan';
+  const changed = uiPage!==p;
+  uiPage = p; document.documentElement.setAttribute('data-page', p);
+  try{ sessionStorage.setItem('rb-page', p); }catch(e){}
+  document.querySelectorAll('a[data-page], button[data-page]').forEach(b=>{
+    const on = b.dataset.page===p;
+    b.classList.toggle('on', on);
+    if(b.getAttribute('role')==='tab') b.setAttribute('aria-selected', String(on));
+    else if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  const fb = document.getElementById('fbar'); if(fb){ fb.classList.remove('open'); const m = document.getElementById('fbMore'); if(m) m.setAttribute('aria-expanded','false'); }
+  if(changed && !quiet){
+    window.scrollTo({top:0, behavior:'instant' in document.documentElement.style ? 'instant' : 'auto'});
+    if(typeof lastChartW!=='undefined') lastChartW = 0;
+    try{ render(); }catch(e){ console.error(e); }
+  }
+}
+// laporan baru muncul: owner langsung diarahkan ke Ringkasan; tim mendapat tombol "Lihat laporan"
+let uiHadData = false;
+function uiAfterRender(){
+  const has = uploaded.length>0;
+  if(!uiPage) uiGo(has ? 'ringkasan' : 'kelola', true);
+  if(has && !uiHadData && uiPage==='kelola' && document.documentElement.classList.contains('role-view')) uiGo('ringkasan', true);
+  if(!has && uiPage!=='kelola') uiGo('kelola', true);
+  uiHadData = has;
+  const db = document.getElementById('database');
+  if(db){
+    let n = document.getElementById('uiGoReport');
+    if(!n){ n = document.createElement('div'); n.id = 'uiGoReport'; n.className = 'ui-go'; n.setAttribute('data-pg','kelola'); db.before(n); }
+    n.hidden = !has;
+    n.innerHTML = has ? `<span>Laporan siap untuk periode yang dipilih.</span><button type="button" class="btn primary" data-page="ringkasan">Lihat laporan →</button>` : '';
+  }
+  // tab Host disembunyikan di tab Video
+  document.querySelectorAll('a[data-page="host"], button[data-page="host"]').forEach(b=> b.hidden = activeTab==='video');
+  if(activeTab==='video' && uiPage==='host') uiGo('ringkasan', true);
+  document.documentElement.setAttribute('data-page', uiPage || 'ringkasan');
+}
+
+// ---------- Kartu brand (HP): pengganti tabel ----------
+let bcMetric = 'gmv';
+function renderBrandCards(){
+  const el = document.getElementById('brandCards'); if(!el) return;
+  if(!uploaded.length){ el.innerHTML = ''; return; }
+  const keys = ['gmv','imp','ctr','pcs'], data = {};
+  keys.forEach(k=>{ const cd = pcCardsData(k); cd.items.forEach(x=>{ const id = x.r.shop+'|'+x.r.platform; (data[id] = data[id] || {r:x.r, v:{}}).v[k] = x; }); });
+  const lab = {gmv:'GMV', imp:'Impresi', ctr:'CTR', pcs:'Terjual'};
+  const list = Object.values(data).filter(x=> x.v[bcMetric]).sort((a,b)=> (b.v[bcMetric].last||0) - (a.v[bcMetric].last||0));
+  el.innerHTML = `<div class="bc-chips" role="group" aria-label="Urutkan kartu">${keys.map(k=> `<button type="button" data-bc="${k}" aria-pressed="${k===bcMetric}">${lab[k]}</button>`).join('')}</div>
+  <div class="bc-list">${list.map(x=>{
+    const m = x.v[bcMetric], M = PC_METRICS[bcMetric];
+    const others = keys.filter(k=> k!==bcMetric && x.v[k]).map(k=> `<div><span>${lab[k]}</span><b>${escapeHtml(PC_METRICS[k].fmt(x.v[k].last))}</b></div>`).join('');
+    return `<div class="bc ${m.dl.up===null?'na':m.dl.up?'up':'down'}">
+      <div class="bc-t"><b>${escapeHtml(x.r.shop)}</b><span class="bc-g">${m.dl.t}</span></div>
+      <div class="bc-p ${x.r.platform==='Shopee'?'sh':''}">${x.r.platform}</div>
+      <div class="bc-v">${escapeHtml(M.fmt(m.last))}${m.prev!=null ? `<small>dari ${escapeHtml(M.fmt(m.prev))}</small>` : ''}</div>
+      <div class="bc-o">${others}</div></div>`;
+  }).join('')}</div>`;
+  el.querySelectorAll('[data-bc]').forEach(b=> b.addEventListener('click', ()=>{ bcMetric = b.dataset.bc; withFilter(renderBrandCards); }));
+}
+window.renderTable = (function(orig){ return function(){ const r = orig.apply(this, arguments); try{ withFilter(renderBrandCards); }catch(e){ console.error(e); } return r; }; })(window.renderTable);
+window.renderCharts = (function(orig){ return function(){ const r = orig.apply(this, arguments); try{ uiAfterRender(); }catch(e){ console.error(e); } return r; }; })(window.renderCharts);
+uiTag();
+document.documentElement.setAttribute('data-page', uiPage || 'kelola');
+
+document.querySelectorAll('#tpPlat [data-tp]').forEach(b=> b.addEventListener('click', ()=>{ tpPlat = b.dataset.tp; renderTopProducts(); }));
 // init
 loadUserMap().then(()=> render());
 render();
